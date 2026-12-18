@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agent status",
+  "type": "object",
+  "required": [
+    "agent",
+    "role",
+    "product",
+    "state",
+    "updated_at"
+  ],
+  "properties": {
+    "agent": {
+      "type": "string",
+      "description": "e.g. fe-prod03"
+    },
+    "role": {
+      "type": "string"
+    },
+    "product": {
+      "type": "string",
+      "description": "product id or 'house'"
+    },
+    "state": {
+      "enum": [
+        "idle",
+        "working",
+        "in_review",
+        "blocked",
+        "done"
+      ]
+    },
+    "ticket": {
+      "type": "string"
+    },
+    "doing": {
+      "type": "string",
+      "maxLength": 140
+    },
+    "yesterday": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "today": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "description": "PR, CI run or screenshot URL"
+      }
+    },
+    "tokens_today": {
+      "type": "integer"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}
