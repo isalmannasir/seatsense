@@ -1,0 +1,214 @@
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { db } from "./db";
+import { priceFor } from "./seats";
+
+export const SPLIT_MINUTES = 15;
+
+function signingKey(): string {
+  const k = process.env["TICKET_SIGNING_SECRET"];
+  if (k) return k;
+  if (process.env["NODE_ENV"] === "production" && process.env["VERCEL"]) throw new Error("TICKET_SIGNING_SECRET is not set");
+  return "dev-only-ticket-secret";
+}
+
+/** What the QR code holds: ticket code plus an HMAC, so a gate can reject made-up codes offline. */
+export function qrPayload(code: string): string {
+  const sig = createHmac("sha256", signingKey()).update(code).digest("base64url").slice(0, 16);
+  return `SS1.${code}.${sig}`;
+}
+
+export function verifyQrPayload(payload: string): string | null {
+  const [v, code, sig] = payload.split(".");
+  if (v !== "SS1" || !code || !sig) return null;
+  const expected = qrPayload(code).split(".")[2]!;
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b) ? code : null;
+}
+
+const newCode = () => randomBytes(10).toString("base64url").replace(/[-_]/g, "x").toUpperCase();
+
+export class HoldExpiredError extends Error {
+  constructor() {
+    super("Your hold ran out and the seats were released. Pick seats again.");
+  }
+}
+
+type Tx = Parameters<Parameters<ReturnType<typeof db>["$transaction"]>[0]>[0];
+
+async function liveHold(tx: Tx, holdId: string, userId: string, now: Date) {
+  const hold = await tx.hold.findFirst({
+    where: { id: holdId, userId, status: "ACTIVE" },
+    include: { seats: { include: { tier: true, seat: true } }, user: true },
+  });
+  if (!hold || hold.expiresAt <= now || hold.seats.length === 0) throw new HoldExpiredError();
+  // Lock the seat rows so the hold can't be overwritten between this check and the update.
+  const locked = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "EventSeat" WHERE "holdId" = ${holdId} AND status = 'HELD' AND "heldUntil" > ${now} FOR UPDATE`;
+  if (locked.length !== hold.seats.length) throw new HoldExpiredError();
+  return hold;
+}
+
+async function issueTickets(tx: Tx, orderId: string, organisationId: string, seatIds: string[], holderName: string, now: Date) {
+  await tx.eventSeat.updateMany({ where: { id: { in: seatIds } }, data: { status: "SOLD", soldAt: now, heldUntil: null } });
+  await tx.ticket.createMany({ data: seatIds.map((id) => ({ organisationId, orderId, eventSeatId: id, holderName, code: newCode() })) });
+}
+
+/**
+ * Pay for the whole group now. Payments run through the sandbox gateway until a real one is connected,
+ * so this records a paid order directly.
+ */
+export async function checkoutFull(input: { holdId: string; userId: string; now?: Date }) {
+  const now = input.now ?? new Date();
+  return db().$transaction(async (tx) => {
+    const hold = await liveHold(tx, input.holdId, input.userId, now);
+    const price = priceFor(hold.seats.map((s) => s.tier.price));
+    const order = await tx.order.create({
+      data: {
+        organisationId: hold.organisationId, eventId: hold.eventId, userId: input.userId, holdId: hold.id,
+        status: "PAID", groupSize: hold.seats.length, ...price,
+      },
+    });
+    await issueTickets(tx, order.id, hold.organisationId, hold.seats.map((s) => s.id), hold.user.name, now);
+    await tx.hold.update({ where: { id: hold.id }, data: { status: "CONVERTED" } });
+    return order;
+  });
+}
+
+/**
+ * Split the bill (spec F4): one share per seat at face value. The fan pays their own share now;
+ * the seats stay held for SPLIT_MINUTES while friends pay from their links.
+ */
+export async function checkoutSplit(input: { holdId: string; userId: string; friends: { name: string; phone?: string }[]; now?: Date }) {
+  const now = input.now ?? new Date();
+  const expiresAt = new Date(now.getTime() + SPLIT_MINUTES * 6e4);
+  return db().$transaction(async (tx) => {
+    const hold = await liveHold(tx, input.holdId, input.userId, now);
+    const seats = [...hold.seats].sort((a, b) => a.seat.rowIndex - b.seat.rowIndex || a.seat.number - b.seat.number);
+    if (input.friends.length !== seats.length - 1) throw new Error(`Add ${seats.length - 1} friend${seats.length === 2 ? "" : "s"} to split with`);
+    const subtotal = seats.reduce((a, s) => a + s.tier.price, 0);
+    const order = await tx.order.create({
+      data: {
+        organisationId: hold.organisationId, eventId: hold.eventId, userId: input.userId, holdId: hold.id,
+        status: "AWAITING_SHARES", groupSize: seats.length, subtotal, fee: 0, discount: 0, total: subtotal,
+      },
+    });
+    await tx.eventSeat.updateMany({ where: { holdId: hold.id }, data: { heldUntil: expiresAt } });
+    await tx.hold.update({ where: { id: hold.id }, data: { expiresAt } });
+    const split = await tx.splitPayment.create({ data: { organisationId: hold.organisationId, orderId: order.id, expiresAt } });
+    const people = [{ name: hold.user.name, phone: hold.user.phone ?? undefined }, ...input.friends];
+    await tx.paymentShare.createMany({
+      data: seats.map((s, i) => ({
+        organisationId: hold.organisationId,
+        splitId: split.id,
+        name: people[i]!.name.trim().slice(0, 60) || `Friend ${i}`,
+        phone: people[i]!.phone?.trim() || null,
+        seatLabel: `${s.seat.row}${s.seat.number}`,
+        amount: s.tier.price,
+        token: randomBytes(16).toString("base64url"),
+        isOwner: i === 0,
+        status: i === 0 ? "PAID" : "PENDING",
+        paidAt: i === 0 ? now : null,
+        position: i,
+      })),
+    });
+    return { order, split };
+  });
+}
+
+/** A friend pays their share from the link. When the last share lands, tickets are issued. */
+export async function payShare(token: string, now = new Date()) {
+  return db().$transaction(async (tx) => {
+    const share = await tx.paymentShare.findUnique({ where: { token }, include: { split: { include: { order: { include: { hold: { include: { seats: true } }, user: true } } } } } });
+    if (!share) throw new Error("This payment link is not valid");
+    const { split } = share;
+    if (share.status === "PAID") return { share, complete: split.order.status === "PAID" };
+    if (split.expiresAt <= now || split.order.status !== "AWAITING_SHARES") throw new HoldExpiredError();
+    await tx.$queryRaw`SELECT id FROM "SplitPayment" WHERE id = ${split.id} FOR UPDATE`;
+    await tx.paymentShare.update({ where: { id: share.id }, data: { status: "PAID", paidAt: now } });
+    const pending = await tx.paymentShare.count({ where: { splitId: split.id, status: "PENDING" } });
+    if (pending > 0) return { share, complete: false };
+    const order = split.order;
+    await tx.order.update({ where: { id: order.id }, data: { status: "PAID" } });
+    await issueTickets(tx, order.id, order.organisationId, order.hold!.seats.map((s) => s.id), order.user.name, now);
+    await tx.hold.update({ where: { id: order.holdId! }, data: { status: "CONVERTED" } });
+    return { share, complete: true };
+  });
+}
+
+/** Releases seats of a split that ran out of time. Paid shares are flagged for refund by the gateway. */
+export async function expireSplit(splitId: string, now = new Date()): Promise<boolean> {
+  return db().$transaction(async (tx) => {
+    const split = await tx.splitPayment.findUnique({ where: { id: splitId }, include: { order: true } });
+    if (!split || split.expiresAt > now || split.order.status !== "AWAITING_SHARES") return false;
+    await tx.order.update({ where: { id: split.orderId }, data: { status: "CANCELLED" } });
+    if (split.order.holdId) {
+      await tx.eventSeat.updateMany({ where: { holdId: split.order.holdId, status: "HELD" }, data: { status: "AVAILABLE", holdId: null, heldUntil: null } });
+      await tx.hold.update({ where: { id: split.order.holdId }, data: { status: "RELEASED" } });
+    }
+    return true;
+  });
+}
+
+/** Queues a WhatsApp reminder for an unpaid share (sent by the WhatsApp adapter once connected). */
+export async function nudgeShare(shareId: string, userId: string, baseUrl: string, now = new Date()) {
+  const share = await db().paymentShare.findUniqueOrThrow({ where: { id: shareId }, include: { split: { include: { order: { include: { event: true, user: true } } } } } });
+  if (share.split.order.userId !== userId) throw new Error("Only the person who booked can send reminders");
+  if (share.status === "PAID") return share;
+  if (share.nudgedAt && now.getTime() - share.nudgedAt.getTime() < 60_000) return share; // at most one nudge a minute
+  const { order } = share.split;
+  const mins = Math.max(0, Math.ceil((share.split.expiresAt.getTime() - now.getTime()) / 6e4));
+  await db().outbox.create({
+    data: {
+      organisationId: order.organisationId,
+      channel: "whatsapp",
+      to: share.phone ?? "",
+      body: `${order.user.name} is holding seat ${share.seatLabel} for you at ${order.event.title}. Pay your Rs ${share.amount.toLocaleString("en-US")} share in the next ${mins} min: ${baseUrl}/pay/${share.token}`,
+    },
+  });
+  return db().paymentShare.update({ where: { id: shareId }, data: { nudgedAt: now } });
+}
+
+/** What the checkout page shows for a hold. Null if it isn't the viewer's live hold. */
+export async function holdSummary(holdId: string, userId: string, now = new Date()) {
+  const hold = await db().hold.findFirst({
+    where: { id: holdId, userId },
+    include: { event: { include: { venue: true } }, seats: { include: { seat: true, tier: true } }, order: { include: { split: true } } },
+  });
+  if (!hold) return null;
+  const seats = [...hold.seats].sort((a, b) => a.seat.rowIndex - b.seat.rowIndex || a.seat.number - b.seat.number);
+  return {
+    id: hold.id,
+    status: hold.status,
+    live: hold.status === "ACTIVE" && hold.expiresAt > now && !hold.order,
+    expiresAt: hold.expiresAt,
+    event: hold.event,
+    seats: seats.map((s) => ({ id: s.id, label: `${s.seat.row}${s.seat.number}`, row: s.seat.row, number: s.seat.number, tier: s.tier.name, price: s.tier.price })),
+    price: priceFor(seats.map((s) => s.tier.price)),
+    orderId: hold.order?.id ?? null,
+    splitId: hold.order?.split?.id ?? null,
+  };
+}
+
+/** The split page: shares, who has paid, and time left. */
+export async function splitView(splitId: string, now = new Date()) {
+  await expireSplit(splitId, now);
+  const split = await db().splitPayment.findUnique({
+    where: { id: splitId },
+    include: {
+      shares: { orderBy: { position: "asc" } },
+      order: { include: { event: { include: { venue: true } }, hold: { include: { seats: { include: { seat: true, tier: true } } } } } },
+    },
+  });
+  if (!split) return null;
+  const seats = [...(split.order.hold?.seats ?? [])].sort((a, b) => a.seat.number - b.seat.number);
+  const collected = split.shares.filter((s) => s.status === "PAID").reduce((a, s) => a + s.amount, 0);
+  return { split, order: split.order, event: split.order.event, seats, collected, total: split.order.total };
+}
+
+export async function shareByToken(token: string) {
+  return db().paymentShare.findUnique({
+    where: { token },
+    include: { split: { include: { order: { include: { event: { include: { venue: true } }, user: true } } } } },
+  });
+}
