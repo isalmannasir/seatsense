@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { fmtDay, fmtRs, fmtTime, holdSummary } from "@seatsense/core";
+import { fmtDay, fmtMoney, fmtTime, holdSummary } from "@seatsense/core";
 import { Cover } from "@/components/cover";
 import { FanNav } from "@/components/nav";
 import { requireViewer } from "@/lib/session";
@@ -45,14 +45,14 @@ export default async function CheckoutPage({ params }: { params: Promise<{ holdI
           <dl className="mt-6 space-y-[14px] text-[15px]">
             <div className="flex justify-between">
               <dt className="text-muted">{hold.seats.length} × {tiers.join(" + ")} · Row {[...new Set(hold.seats.map((s) => s.row))].join(", ")}, {hold.seats.map((s) => s.number).join(", ")}</dt>
-              <dd className="font-semibold">{fmtRs(hold.price.subtotal)}</dd>
+              <dd className="font-semibold">{fmtMoney(hold.price.subtotal)}</dd>
             </div>
-            <div className="flex justify-between"><dt className="text-muted">Booking fee</dt><dd>{fmtRs(hold.price.fee)}</dd></div>
-            {hold.price.discount > 0 && <div className="flex justify-between"><dt className="text-muted">Group discount</dt><dd>-{fmtRs(hold.price.discount)}</dd></div>}
+            <div className="flex justify-between"><dt className="text-muted">Booking fee</dt><dd>{fmtMoney(hold.price.fee)}</dd></div>
+            {hold.price.discount > 0 && <div className="flex justify-between"><dt className="text-muted">Group discount</dt><dd>-{fmtMoney(hold.price.discount)}</dd></div>}
           </dl>
           <div className="mt-[18px] flex items-center justify-between border-t border-line pt-[18px]">
             <span className="text-[17px] font-semibold">Total</span>
-            <span className="text-[30px] font-bold tracking-[-0.02em]">{fmtRs(hold.price.total)}</span>
+            <span className="text-[30px] font-bold tracking-[-0.02em]">{fmtMoney(hold.price.total)}</span>
           </div>
           <p className="mt-3 text-[13px] text-dim">Split payments are face value per seat: no booking fee, no group discount.</p>
         </aside>

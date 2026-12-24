@@ -36,7 +36,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
             name="q"
             defaultValue={query}
             aria-label="Describe the night you want"
-            placeholder="something fun with friends this weekend, live music, under Rs 5,000"
+            placeholder="something fun with friends this weekend, live music, under $50"
             className="h-full min-w-0 flex-1 bg-transparent text-[19px] text-white caret-brand outline-none placeholder:text-dim"
             maxLength={300}
             autoComplete="off"

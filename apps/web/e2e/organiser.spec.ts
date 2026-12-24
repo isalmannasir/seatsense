@@ -7,7 +7,7 @@ test("organiser sees sales, blocks, fan searches and a suggestion", async ({ pag
   await expect(page.getByRole("heading", { name: "Sufi Nights Live" })).toBeVisible();
   await expect(page.getByTestId("stat-Tickets sold")).toHaveText(/\d+ \/ 200/);
   await expect(page.getByText("Sold by block")).toBeVisible();
-  await expect(page.getByText("“seats together for 6 under 3k”")).toBeVisible();
+  await expect(page.getByText("“seats together for 6 under $30”")).toBeVisible();
   await expect(page.getByText(/Gold is selling slower than other blocks/)).toBeVisible();
 });
 

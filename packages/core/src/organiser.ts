@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { startOfLocalDay } from "./time";
+import { fmtMoney, startOfLocalDay } from "./time";
 
 export type SalesDashboard = Awaited<ReturnType<typeof salesDashboard>>;
 
@@ -61,14 +61,13 @@ export async function salesDashboard(eventId: string, organisationIds: string[],
     const top = [...budgets.entries()].sort((a, b) => b[1] - a[1])[0];
     const per = top ? Math.max(100, Math.floor((top[0] - 1) / 100) * 100) : Math.floor((slow.price * 0.85) / 100) * 100;
     const bundlePrice = per * 4;
-    const rs = (n: number) => `Rs ${n.toLocaleString("en-US")}`;
     const ask = top
-      ? `Groups of 4+ asking for "under ${rs(top[0])}" make up ${top[1].toLocaleString("en-US")} searches.`
+      ? `Groups of 4+ asking for "under ${fmtMoney(top[0])}" make up ${top[1].toLocaleString("en-US")} searches.`
       : "Groups of 4+ are the biggest share of bookings.";
     suggestion = {
       tier: slow.name,
       bundlePrice,
-      text: `${slow.name} is selling slower than other blocks. ${ask} A 4-ticket ${slow.name} bundle at ${rs(bundlePrice)} would ${top ? "match them" : "help fill it"}.`,
+      text: `${slow.name} is selling slower than other blocks. ${ask} A 4-ticket ${slow.name} bundle at ${fmtMoney(bundlePrice)} would ${top ? "match them" : "help fill it"}.`,
     };
   }
 

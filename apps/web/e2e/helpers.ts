@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
 export const PASSWORD = "seatsense-demo-1";
-export const QUERY = "something fun with friends this weekend, live music, under Rs 5,000";
+export const QUERY = "something fun with friends this weekend, live music, under $50";
 
 export async function signIn(page: Page, email: string, next = "/") {
   await page.goto(`/signin?next=${encodeURIComponent(next)}`);

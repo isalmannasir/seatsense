@@ -46,7 +46,7 @@ export function FanNav({ active, viewer }: { active?: string; viewer: Viewer | n
         </nav>
         <div className="ml-auto flex items-center gap-4">
           <span className="hidden items-center gap-1.5 text-[15px] text-muted sm:flex">
-            <MapPin className="size-[18px]" strokeWidth={1.75} /> Lahore
+            <MapPin className="size-[18px]" strokeWidth={1.75} /> {process.env["APP_CITY"] || "New York"}
           </span>
           <Link href="/tickets" className="flex h-11 items-center gap-2 rounded-full border border-line-2 bg-panel-2 px-4 text-[15px] font-semibold hover:border-white/20">
             <Ticket className="size-[18px]" strokeWidth={1.75} /> My tickets

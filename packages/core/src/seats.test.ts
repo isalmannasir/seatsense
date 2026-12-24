@@ -15,13 +15,13 @@ beforeAll(async () => {
 });
 
 describe("pickBest", () => {
-  it("picks Row E 11-14 for a group of 4 with a Rs 5,000 budget, like the design", async () => {
+  it("picks Row E 11-14 for a group of 4 with a $50 budget, like the design", async () => {
     const map = await seatMap(eventId);
     const pick = pickBest(map, 4, 5000)!;
     expect(pick.row).toBe("E");
     expect(pick.numbers).toEqual([11, 12, 13, 14]);
-    expect(pick.reason).toBe("Row E, centre block: together, clear view of the stage, 30 m from the nearest exit. Within your Rs 5,000 per-person budget.");
-    expect(pick.facts).toEqual({ view: "Clear, centre-stage", access: "Gate 3, lift to Gold", together: "All 4 seats side by side" });
+    expect(pick.reason).toBe("Row E, center block: together, clear view of the stage, 100 ft from the nearest exit. Within your $50 per-person budget.");
+    expect(pick.facts).toEqual({ view: "Clear, center-stage", access: "Gate 3, lift to Gold", together: "All 4 seats side by side" });
   });
 
   it("explains a selection that is not together", async () => {

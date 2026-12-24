@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { fmtDay, fmtRs, fmtTime, shareByToken } from "@seatsense/core";
+import { fmtDay, fmtMoney, fmtTime, shareByToken } from "@seatsense/core";
 import { Cover } from "@/components/cover";
 import { MobileShell } from "@/components/mobile-shell";
 import { currentViewer } from "@/lib/session";
@@ -7,7 +7,7 @@ import { PayButton } from "./pay-button";
 
 export const dynamic = "force-dynamic";
 
-/** A friend's pay-your-share page, opened from the WhatsApp link. The token in the link is the credential. */
+/** A friend's pay-your-share page, opened from the text message link. The token in the link is the credential. */
 export default async function PaySharePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const [share, viewer] = await Promise.all([shareByToken(token), currentViewer()]);
@@ -28,7 +28,7 @@ export default async function PaySharePage({ params }: { params: Promise<{ token
           </p>
           <div className="mt-4 flex items-center justify-between border-t border-line pt-4">
             <span className="text-[15px]">Seat {share.seatLabel}</span>
-            <span className="text-[24px] font-bold">{fmtRs(share.amount)}</span>
+            <span className="text-[24px] font-bold">{fmtMoney(share.amount)}</span>
           </div>
         </div>
       </div>

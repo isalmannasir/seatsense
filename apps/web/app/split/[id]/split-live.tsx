@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Link2, Send, Timer } from "lucide-react";
+import { Link2, MessageSquare, Send, Timer } from "lucide-react";
 import { nudgeAction } from "./actions";
 
 type Pending = { id: string; name: string; link: string; nudged: boolean };
@@ -12,6 +12,7 @@ export function SplitLive({ splitId, status, expiresAt, pending }: { splitId: st
   const router = useRouter();
   const [now, setNow] = useState(() => Date.now());
   const [sent, setSent] = useState<string | null>(null);
+  const [manual, setManual] = useState<{ id: string; name: string; sms: string }[]>([]);
   const [busy, start] = useTransition();
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -33,7 +34,7 @@ export function SplitLive({ splitId, status, expiresAt, pending }: { splitId: st
   if (status === "CANCELLED") {
     return (
       <div className="mt-6 rounded-[22px] border border-line bg-panel px-5 py-4 text-[14.5px] text-muted">
-        Time ran out before everyone paid, so the seats went back on sale. Paid shares are refunded.
+        Time ran out before everyone paid, so the seats went back on sale. Anyone who already paid gets their money back.
       </div>
     );
   }
@@ -48,7 +49,7 @@ export function SplitLive({ splitId, status, expiresAt, pending }: { splitId: st
       <p className="mt-5 flex items-center gap-3.5 rounded-[20px] border border-[#5b1636] bg-[#3a0e27] px-4 py-3.5 text-[14px] leading-snug">
         <Timer className="size-5 shrink-0 text-[#f472b6]" strokeWidth={1.75} />
         <span>
-          Seats held for {whoLabel} for <b className="tabular-nums">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</b>. We&rsquo;ll remind {names.length === 1 ? "them" : "everyone"} on WhatsApp.
+          Seats held for {whoLabel} for <b className="tabular-nums">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</b>. Send {names.length === 1 ? "them" : "everyone"} a reminder by text.
         </span>
       </p>
       {who && (
@@ -56,8 +57,13 @@ export function SplitLive({ splitId, status, expiresAt, pending }: { splitId: st
           disabled={busy}
           onClick={() =>
             start(async () => {
-              for (const p of pending) await nudgeAction(splitId, p.id);
-              setSent(`Reminder sent to ${whoLabel}.`);
+              const res = await nudgeAction(splitId, pending.map((p) => p.id));
+              const texted = res.filter((r) => r.queued).map((r) => pending.find((p) => p.id === r.id)!.name.split(" ")[0]);
+              const todo = res.filter((r) => !r.queued).map((r) => ({ id: r.id, name: pending.find((p) => p.id === r.id)!.name, sms: r.sms }));
+              setManual(todo);
+              // Only claim a send that really happened.
+              setSent(texted.length ? `Texting ${texted.join(", ")} now.` : null);
+              if (todo.length === 1) window.location.href = todo[0]!.sms;
             })
           }
           className="btn-grad mt-4 flex h-[52px] w-full items-center justify-center gap-2.5 rounded-full text-[16px] font-semibold disabled:opacity-60"
@@ -65,6 +71,16 @@ export function SplitLive({ splitId, status, expiresAt, pending }: { splitId: st
         >
           <Send className="size-5" strokeWidth={1.75} /> Nudge {names.length === 1 ? names[0] : "everyone"}
         </button>
+      )}
+      {manual.length > 0 && (
+        <div className="mt-3 grid gap-2" data-testid="manual-reminders">
+          <p className="text-center text-[13px] text-muted">Send each reminder from your phone:</p>
+          {manual.map((m) => (
+            <a key={m.id} href={m.sms} className="flex h-11 items-center justify-center gap-2 rounded-full border border-line-2 bg-panel-2 text-[14.5px] font-semibold">
+              <MessageSquare className="size-4" strokeWidth={1.75} /> Text {m.name.split(" ")[0]}
+            </a>
+          ))}
+        </div>
       )}
       <button
         onClick={async () => {

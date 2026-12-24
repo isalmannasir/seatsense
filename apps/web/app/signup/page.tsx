@@ -14,7 +14,7 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
         fields={[
           { name: "name", label: "Name", autoComplete: "name" },
           { name: "email", label: "Email", type: "email", autoComplete: "email" },
-          { name: "phone", label: "WhatsApp number (for tickets and reminders)", type: "tel", autoComplete: "tel", placeholder: "+92 300 1234567", required: false },
+          { name: "phone", label: "Mobile number (for tickets and reminders)", type: "tel", autoComplete: "tel", placeholder: "(212) 555-0100", required: false },
           { name: "password", label: "Password (10+ characters)", type: "password", autoComplete: "new-password" },
         ]}
         alt={{ text: "Already have an account?", href: "/signin", label: "Sign in" }}

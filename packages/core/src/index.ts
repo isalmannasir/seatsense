@@ -7,3 +7,5 @@ export * from "./events";
 export * from "./orders";
 export * from "./organiser";
 export * from "./tickets";
+export * from "./notify";
+export * from "./phone";

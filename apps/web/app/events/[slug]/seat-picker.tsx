@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Accessibility, ArrowLeft, Eye, Sparkles, Users } from "lucide-react";
-import { describePick, fmtRs, priceFor, type MapSeat, type SeatMap } from "@seatsense/core/pure";
+import { describePick, fmtMoney, priceFor, type MapSeat, type SeatMap } from "@seatsense/core/pure";
 import { Cover } from "@/components/cover";
 import { holdAction } from "./actions";
 
@@ -98,7 +98,7 @@ export function SeatPicker({ event, map, aiPickIds, group, budget, score, signed
   const rows = map.rows;
   const sections = map.sections;
   const legend = [
-    ...map.tiers.map((t) => ({ color: t.color, label: `${t.name} · ${t.price === 0 ? "Free" : fmtRs(t.price)}` })),
+    ...map.tiers.map((t) => ({ color: t.color, label: `${t.name} · ${t.price === 0 ? "Free" : fmtMoney(t.price)}` })),
     { color: "var(--color-seat-sold)", label: "Sold" },
     { color: "var(--color-brand)", label: "Your seats" },
   ];
@@ -157,7 +157,7 @@ export function SeatPicker({ event, map, aiPickIds, group, budget, score, signed
                               key={s.id}
                               type="button"
                               role="gridcell"
-                              aria-label={`Row ${s.row} seat ${s.number}, ${tier.name}, ${taken ? "sold" : mine ? "selected" : fmtRs(s.price)}`}
+                              aria-label={`Row ${s.row} seat ${s.number}, ${tier.name}, ${taken ? "sold" : mine ? "selected" : fmtMoney(s.price)}`}
                               aria-pressed={mine}
                               disabled={taken}
                               data-seat={`${s.row}${s.number}`}
@@ -205,15 +205,15 @@ export function SeatPicker({ event, map, aiPickIds, group, budget, score, signed
 
         <dl className="mt-[20px] space-y-[14px] text-[15px]">
           {lines.map((l) => (
-            <Row key={l.key} label={l.text} value={fmtRs(l.amount)} strong />
+            <Row key={l.key} label={l.text} value={fmtMoney(l.amount)} strong />
           ))}
-          {chosen.length > 0 && <Row label="Booking fee" value={fmtRs(price.fee)} />}
-          {price.discount > 0 && <Row label="Group discount" value={`-${fmtRs(price.discount)}`} />}
+          {chosen.length > 0 && <Row label="Booking fee" value={fmtMoney(price.fee)} />}
+          {price.discount > 0 && <Row label="Group discount" value={`-${fmtMoney(price.discount)}`} />}
         </dl>
         <div className="mt-[18px] flex items-center justify-between border-t border-line pt-[18px]">
           <span className="text-[17px] font-semibold">Total</span>
           <span className="text-[32px] font-bold tracking-[-0.02em]" data-testid="total">
-            {fmtRs(price.total)}
+            {fmtMoney(price.total)}
           </span>
         </div>
 

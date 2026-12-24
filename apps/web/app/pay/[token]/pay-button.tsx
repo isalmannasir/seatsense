@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { CheckCircle2, Timer } from "lucide-react";
-import { fmtRs } from "@seatsense/core/pure";
+import { fmtMoney } from "@seatsense/core/pure";
 import { payShareAction } from "./actions";
 
 export function PayButton({ token, amount, status, expired, expiresAt }: { token: string; amount: number; status: string; expired: boolean; expiresAt: string }) {
@@ -42,7 +42,7 @@ export function PayButton({ token, amount, status, expired, expiresAt }: { token
         className="btn-grad mt-5 h-[58px] w-full rounded-full text-[17px] font-semibold disabled:opacity-50"
         data-testid="pay-share"
       >
-        {busy ? "Paying…" : `Pay ${fmtRs(amount)}`}
+        {busy ? "Paying…" : `Pay ${fmtMoney(amount)}`}
       </button>
       <p className="mt-3 text-center text-[12.5px] text-dim">Test mode: no card is charged until a live payment account is connected.</p>
     </>
