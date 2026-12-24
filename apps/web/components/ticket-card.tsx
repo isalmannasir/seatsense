@@ -75,6 +75,7 @@ export function TicketCard(p: TicketCardProps) {
               <p className="text-[12px] text-[#77708a]">{p.holderLine}</p>
               <p className="mt-1 text-[15px] font-semibold">Scan at Gate {p.gate}</p>
               <p className="mt-1 text-[13px] leading-snug text-[#77708a]">Brightness boosts at entry</p>
+              <p className="mt-1 font-mono text-[12px] tracking-[0.08em] text-[#77708a]" data-testid="ticket-code">{cur.code}</p>
               {p.codes.length > 1 && (
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {p.codes.map((c, j) => (

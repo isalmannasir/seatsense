@@ -320,3 +320,10 @@ model SearchQuery {
 
   @@index([eventId])
 }
+
+/// Fixed-window request counters (sign-in attempts, AI searches, gate scans). Kept in Postgres so limits hold across serverless instances.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+}

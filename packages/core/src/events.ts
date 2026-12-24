@@ -62,9 +62,10 @@ export async function aiParse(query: string, now: Date): Promise<Filters | null>
 export type DiscoverResult = { query: string; filters: Filters; chips: Chip[]; source: "ai" | "rules"; results: EventCard[] };
 
 /** Plain-language search (spec F1): filters from Claude (or rules), then ranking on normal data. */
-export async function discover(query: string, now = new Date()): Promise<DiscoverResult> {
+/** `useAi: false` (for example, past the caller's rate limit) skips Claude and uses the rule parser. */
+export async function discover(query: string, now = new Date(), opts: { useAi?: boolean } = {}): Promise<DiscoverResult> {
   const q = query.trim().slice(0, 300);
-  const ai = q ? await aiParse(q, now) : null;
+  const ai = q && opts.useAi !== false ? await aiParse(q, now) : null;
   const filters = ai ?? parseQuery(q, now);
   const items = await catalogue(now);
   const results = items
