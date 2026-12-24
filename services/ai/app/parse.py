@@ -110,7 +110,10 @@ def parse_query(req: ParseRequest, messages: MessagesClient | None = None) -> Pa
     now = _iso(req.now) or datetime.now(timezone.utc).isoformat()
     local = datetime.fromisoformat(now.replace("Z", "+00:00")).astimezone(APP_TZ)
     try:
-        messages = messages or anthropic.Anthropic().beta.messages
+        # ANTHROPIC_BASE_URL and ANTHROPIC_API_KEY point at the shared AI budget check, which forwards to
+        # Anthropic only while SeatSense has budget left. A refusal lands in the except below: rule parser.
+        # The web app gives up after 8 s, so don't wait longer than that here.
+        messages = messages or anthropic.Anthropic(timeout=7.0, max_retries=1).beta.messages
         resp = messages.parse(
             model=MODEL,
             max_tokens=2000,
