@@ -16,7 +16,7 @@ test("describe the night, get the event, hold the best seats, pay, get tickets",
   // F2: best seats for the group, explained, priced like the design
   await expect(page.getByRole("heading", { name: "Choose your seats" })).toBeVisible();
   await expect(page.getByTestId("pick-reason")).toHaveText(
-    "Row E, center block: together, clear view of the stage, 100 ft from the nearest exit. Within your $50 per-person budget.",
+    "Row E, center block: together, clear view of the stage, 100\u00a0ft from the nearest exit. Within your $50 per-person budget.",
   );
   for (const s of ["E11", "E12", "E13", "E14"]) await expect(page.locator(`[data-seat=${s}]`)).toHaveAttribute("data-state", "mine");
   await expect(page.getByTestId("total")).toHaveText("$178.20");
