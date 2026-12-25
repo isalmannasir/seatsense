@@ -11,3 +11,4 @@ export * from "./notify";
 export * from "./phone";
 export * from "./limits";
 export * from "./checkin";
+export * from "./venues";

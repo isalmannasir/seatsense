@@ -3,6 +3,7 @@ import { db } from "./db";
 import { hashPassword } from "./auth";
 import { parseQuery } from "./search";
 import { addDays, atLocal, localWeekday, startOfLocalDay } from "./time";
+import { backExits as backExitsFor, createVenue, type ExitSpec, type VenueLayout } from "./venues";
 
 /** Demo data for local runs and tests. Wipes every table first, so never point it at production. */
 export const DEMO_PASSWORD = "seatsense-demo-1";
@@ -29,6 +30,8 @@ const SUFI_PATTERN = [
 type Layout = { sections: [string, number][]; rows: number };
 const EXPO: Layout = { sections: [["Left", 5], ["Center", 10], ["Right", 5]], rows: 10 };
 
+const toLayout = (l: Layout): VenueLayout => ({ rows: l.rows, sections: l.sections.map(([name, seats]) => ({ name, seats })) });
+
 function rng(seed: number) {
   let s = seed;
   return () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
@@ -51,32 +54,9 @@ export async function seedDemo(now = new Date()) {
     ),
   );
 
-  async function venue(name: string, city: string, layout: Layout, exits: { name: string; rowIndex: number; column: number; stepFree?: boolean }[]) {
-    const v = await d.venue.create({ data: { organisationId: org.id, name, city, rowDepthM: 2, seatWidthM: 1 } });
-    let column = 0;
-    for (const [i, [secName, width]] of layout.sections.entries()) {
-      const sec = await d.section.create({ data: { organisationId: org.id, venueId: v.id, name: secName, position: i } });
-      const data = [];
-      for (let r = 0; r < layout.rows; r++) {
-        for (let c = 0; c < width; c++) {
-          data.push({ organisationId: org.id, sectionId: sec.id, row: String.fromCharCode(65 + r), rowIndex: r, number: column + c + i + 1, column: column + c });
-        }
-      }
-      await d.seat.createMany({ data });
-      column += width; // seat numbers skip one at each aisle, so Center starts at 7
-    }
-    await d.exit.createMany({ data: exits.map((x) => ({ organisationId: org.id, venueId: v.id, stepFree: false, ...x })) });
-    return v;
-  }
-
-  const backExits = (layout: Layout) => {
-    const width = layout.sections.reduce((a, [, w]) => a + w, 0);
-    return [
-      { name: "Gate 3", rowIndex: layout.rows + 9, column: (width - 1) / 2, stepFree: true },
-      { name: "Gate 4", rowIndex: layout.rows + 9, column: -2 },
-      { name: "Gate 5", rowIndex: layout.rows + 9, column: width + 1 },
-    ];
-  };
+  const venue = (name: string, city: string, layout: Layout, exits: ExitSpec[]) =>
+    createVenue(org.id, { name, city, layout: toLayout(layout), exits });
+  const backExits = (layout: Layout) => backExitsFor(toLayout(layout));
   const SMALL: Layout = { sections: [["Left", 4], ["Center", 8], ["Right", 4]], rows: 8 };
   const expo = await venue("Harbor Hall", CITY, EXPO, backExits(EXPO));
   const gaddafi = await venue("Eastside Arena", CITY, { sections: [["West", 6], ["Pavilion", 12], ["East", 6]], rows: 10 }, backExits(EXPO));

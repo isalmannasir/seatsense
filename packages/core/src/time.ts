@@ -35,6 +35,17 @@ function fromLocal(y: number, mo: number, d: number, h: number, mi: number, tz =
   return new Date(t);
 }
 
+/** "2027-01-16" + "20:00" read as wall-clock time in the launch city. Null if either isn't valid. */
+export function parseLocal(date: string, time: string): Date | null {
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  const t = /^(\d{1,2}):(\d{2})$/.exec(time);
+  if (!d || !t) return null;
+  const [y, mo, day, h, mi] = [+d[1]!, +d[2]! - 1, +d[3]!, +t[1]!, +t[2]!];
+  if (mo > 11 || day < 1 || day > 31 || h > 23 || mi > 59) return null;
+  const out = fromLocal(y, mo, day, h, mi);
+  return local(out).getUTCDate() === day ? out : null; // rejects 31 Feb
+}
+
 /** Local midnight of the day containing d, as a real instant. */
 export function startOfLocalDay(d: Date): Date {
   const l = local(d);
