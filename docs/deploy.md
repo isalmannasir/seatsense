@@ -24,6 +24,7 @@ Storage tab. That adds `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (dire
 | `AI_SERVICE_URL` | The `seatsense-ai` production URL |
 | `AI_SERVICE_TOKEN` | Random 32+ characters, the same value on both projects |
 | `APP_CITY`, `APP_TIMEZONE` | Launch city and its IANA zone. Defaults: New York, America/New_York |
+| `RESEND_API_KEY`, `EMAIL_DOMAIN` | Password reset emails. Same Resend account as SupportIQ, with its own verified domain such as `seatsense-mail.nexlsolutions.com`. Without them, the forgot-password page says reset isn't switched on. |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_MESSAGING_SERVICE_SID` | Optional. Without them, fans send reminders from their own phone. |
 
 `seatsense-ai`:

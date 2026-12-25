@@ -12,3 +12,5 @@ export * from "./phone";
 export * from "./limits";
 export * from "./checkin";
 export * from "./venues";
+export * from "./email";
+export * from "./account";

@@ -16,6 +16,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           { name: "password", label: "Password", type: "password", autoComplete: "current-password" },
         ]}
         alt={{ text: "New to SeatSense?", href: "/signup", label: "Create an account" }}
+        helper={{ href: "/forgot", label: "Forgot password?" }}
       />
     </AuthShell>
   );

@@ -7,13 +7,14 @@ import type { AuthState } from "@/app/auth-actions";
 type Field = { name: string; label: string; type?: string; autoComplete?: string; placeholder?: string; required?: boolean };
 
 export function AuthForm({
-  action, fields, submit, next, alt,
+  action, fields, submit, next, alt, helper,
 }: {
   action: (s: AuthState, f: FormData) => Promise<AuthState>;
   fields: Field[];
   submit: string;
   next: string;
   alt: { text: string; href: string; label: string };
+  helper?: { href: string; label: string };
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   return (
@@ -32,7 +33,12 @@ export function AuthForm({
           />
         </label>
       ))}
-      {state.error && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-[14px] text-red-300">{state.error}</p>}
+      {helper && (
+        <p className="-mt-1 text-right text-[14px]">
+          <Link href={helper.href} className="font-semibold text-muted hover:text-white">{helper.label}</Link>
+        </p>
+      )}
+      {state.error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-[14px] text-red-300">{state.error}</p>}
       <button disabled={pending} className="btn-grad h-[52px] w-full rounded-full text-[16px] font-semibold disabled:opacity-60">
         {pending ? "One moment…" : submit}
       </button>

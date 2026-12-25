@@ -41,7 +41,7 @@ export async function seedDemo(now = new Date()) {
   if (process.env["NODE_ENV"] === "production" && !process.env["SEED_ALLOW"]) throw new Error("Refusing to seed in production");
   const d = db();
   await d.$executeRawUnsafe(
-    `TRUNCATE "RateLimit","Outbox","SearchQuery","PaymentShare","SplitPayment","Ticket","Order","EventSeat","Hold","PriceTier","Event","Exit","Seat","Section","Venue","Session","Membership","User","Organisation" CASCADE`,
+    `TRUNCATE "PasswordReset","RateLimit","Outbox","SearchQuery","PaymentShare","SplitPayment","Ticket","Order","EventSeat","Hold","PriceTier","Event","Exit","Seat","Section","Venue","Session","Membership","User","Organisation" CASCADE`,
   );
   const passwordHash = await hashPassword(DEMO_PASSWORD);
   const org = await d.organisation.create({ data: { name: "Nexl Live Events" } });
