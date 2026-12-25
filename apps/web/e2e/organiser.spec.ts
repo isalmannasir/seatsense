@@ -14,7 +14,7 @@ test("organiser sees sales, blocks, fan searches and a suggestion", async ({ pag
 test("fans can't open the organiser dashboard", async ({ page }) => {
   await signIn(page, "zara@seatsense.demo");
   await page.goto("/organiser");
-  await expect(page).toHaveURL("http://127.0.0.1:3100/");
+  await expect(page).toHaveURL("http://127.0.0.1:3100/discover");
 });
 
 test("gate staff let a ticket in once and stop the copy", async ({ page, browser }) => {

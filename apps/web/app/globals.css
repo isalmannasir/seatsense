@@ -48,3 +48,22 @@ body {
 .search-ring {
   box-shadow: 0 0 0 1px rgb(219 39 119 / 0.35), 0 0 32px rgb(219 39 119 / 0.18);
 }
+
+/* Landing page */
+.lp-frame {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1280px;
+  padding-inline: 24px;
+}
+@media (min-width: 1024px) {
+  .lp-frame { padding-inline: 48px; }
+}
+.lp-h2 {
+  font-size: clamp(34px, 5vw, 56px);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.lp details > summary::-webkit-details-marker { display: none; }
