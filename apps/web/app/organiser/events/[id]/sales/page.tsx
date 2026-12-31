@@ -8,10 +8,12 @@ import { SalesActions } from "./sales-actions";
 
 export const dynamic = "force-dynamic";
 
-function fmtMoney(n: number) {
-  if (n >= 1e6) return `Rs ${(n / 1e6).toFixed(1)}M`;
-  if (n >= 1e4) return `Rs ${(n / 1e3).toFixed(0)}K`;
-  return `Rs ${n.toLocaleString("en-US")}`;
+/** Compact money for tiles and axes: "$1.2M", "$18K", "$950" (amounts are cents). */
+function fmtCompact(cents: number) {
+  const n = cents / 100;
+  if (n >= 1e6) return `$${(n / 1e6).toFixed(1)}M`;
+  if (n >= 1e4) return `$${(n / 1e3).toFixed(0)}K`;
+  return `$${Math.round(n).toLocaleString("en-US")}`;
 }
 
 export default async function SalesPage({ params }: { params: Promise<{ id: string }> }) {
@@ -22,7 +24,7 @@ export default async function SalesPage({ params }: { params: Promise<{ id: stri
 
   const stats = [
     { label: "Tickets sold", value: `${d.sold.toLocaleString("en-US")} / ${d.capacity.toLocaleString("en-US")}`, icon: Ticket },
-    { label: "Revenue", value: fmtMoney(d.revenue), icon: Banknote },
+    { label: "Revenue", value: fmtCompact(d.revenue), icon: Banknote },
     { label: "Group bookings", value: `${Math.round(d.groupShare * 100)}%`, icon: Users },
     { label: "Days to show", value: String(d.daysToShow), icon: CalendarDays },
   ];

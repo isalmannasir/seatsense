@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { db } from "./db";
+import { deliverOutbox } from "./notify";
 import { checkoutFull, checkoutSplit, expireSplit, HoldExpiredError, nudgeShare, payShare, qrPayload, verifyQrPayload } from "./orders";
 import { holdSeats, pickBest, seatMap } from "./seats";
 import { seedDemo } from "./seed";
@@ -47,13 +48,25 @@ describe("split the bill", () => {
   it("holds seats while friends pay, then issues tickets", async () => {
     const pick = pickBest(await seatMap(eventId), 3, 5000)!;
     const hold = await holdSeats({ userId: fanId, eventId, eventSeatIds: pick.seatIds });
-    const { split } = await checkoutSplit({ holdId: hold.id, userId: fanId, friends: [{ name: "Hamza Ali", phone: "+92300" }, { name: "Mehak Raza" }] });
+    const { split } = await checkoutSplit({ holdId: hold.id, userId: fanId, friends: [{ name: "Hamza Ali", phone: "(212) 555-0142" }, { name: "Mehak Raza" }] });
     const shares = await db().paymentShare.findMany({ where: { splitId: split.id }, orderBy: { position: "asc" } });
     expect(shares.map((s) => [s.name, s.status, s.amount])).toEqual([["Zara Ahmed", "PAID", 4500], ["Hamza Ali", "PENDING", 4500], ["Mehak Raza", "PENDING", 4500]]);
 
-    await nudgeShare(shares[1]!.id, fanId, "http://localhost:3000");
-    const msg = await db().outbox.findFirstOrThrow({ where: { to: "+92300" } });
-    expect(msg.body).toContain(`/pay/${shares[1]!.token}`);
+    // No SMS provider: nothing is queued, and the booker gets an sms: link to send from their own phone.
+    const manual = await nudgeShare(shares[1]!.id, fanId, "http://localhost:3000");
+    expect(manual.queued).toBe(false);
+    expect(manual.sms).toMatch(/^sms:\+12125550142\?&body=/);
+    expect(decodeURIComponent(manual.sms)).toContain(`/pay/${shares[1]!.token}`);
+
+    Object.assign(process.env, { TWILIO_ACCOUNT_SID: "AC1", TWILIO_AUTH_TOKEN: "t", TWILIO_MESSAGING_SERVICE_SID: "MG1" });
+    expect((await nudgeShare(shares[1]!.id, fanId, "http://localhost:3000")).queued).toBe(true);
+    expect((await nudgeShare(shares[1]!.id, fanId, "http://localhost:3000")).queued).toBe(false); // one a minute
+    const sent: [string, string][] = [];
+    expect(await deliverOutbox(20, { send: async (to, body) => void sent.push([to, body]) })).toEqual({ sent: 1, failed: 0 });
+    expect(sent[0]![0]).toBe("+12125550142");
+    expect(sent[0]![1]).toContain(`Pay your $45 share`);
+    expect(await db().outbox.count({ where: { status: "SENT" } })).toBe(1);
+    for (const k of ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_MESSAGING_SERVICE_SID"]) delete process.env[k];
 
     expect((await payShare(shares[1]!.token)).complete).toBe(false);
     expect((await payShare(shares[2]!.token)).complete).toBe(true);
@@ -69,6 +82,8 @@ describe("split the bill", () => {
     expect(await db().eventSeat.count({ where: { id: { in: pick.seatIds }, status: "AVAILABLE" } })).toBe(2);
     const share = await db().paymentShare.findFirstOrThrow({ where: { splitId: split.id, isOwner: false } });
     await expect(payShare(share.token)).rejects.toBeInstanceOf(HoldExpiredError);
+    const owner = await db().paymentShare.findFirstOrThrow({ where: { splitId: split.id, isOwner: true } });
+    expect(owner.status).toBe("REFUND_DUE");
   });
 });
 
@@ -79,7 +94,7 @@ describe("organiser dashboard", () => {
     expect(d.capacity).toBe(200);
     expect(d.sold).toBeGreaterThan(50);
     expect(d.byTier.map((t) => t.name)).toEqual(["VIP", "Gold"]);
-    expect(d.topSearches[0]).toEqual({ query: "seats together for 6 under 3k", count: 41 });
+    expect(d.topSearches[0]).toEqual({ query: "seats together for 6 under $30", count: 41 });
     expect(d.cumulative.at(-1)).toBe(d.sold - 0); // every sold seat came from a paid order
     expect(d.suggestion?.tier).toBe("Gold");
   });

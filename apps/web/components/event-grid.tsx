@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { fmtDay, fmtRs, fmtTime, type EventCard } from "@seatsense/core";
+import { fmtDay, fmtMoney, fmtTime, type EventCard } from "@seatsense/core";
 import { Cover } from "./cover";
 
 export function EventGrid({ events, linkQuery }: { events: EventCard[]; linkQuery?: string }) {
@@ -17,10 +17,10 @@ export function EventGrid({ events, linkQuery }: { events: EventCard[]; linkQuer
                 <Link href={href}>{e.title}</Link>
               </h3>
               <p className="mt-1.5 text-[14.5px] text-muted">
-                {fmtDay(e.startsAt)} · {fmtTime(e.startsAt)} · {e.venue.replace(", Lahore", "")}
+                {fmtDay(e.startsAt)} · {fmtTime(e.startsAt)} · {e.venue.split(", ")[0]}
               </p>
               <div className="mt-5 flex items-center justify-between">
-                <span className="text-[17px] font-semibold">{e.minPrice === 0 ? "Free" : fmtRs(e.minPrice)}</span>
+                <span className="text-[17px] font-semibold">{e.minPrice === 0 ? "Free" : fmtMoney(e.minPrice)}</span>
                 <Link href={href} className="rounded-full border border-line-2 px-4 py-2 text-[15px] font-semibold transition-colors hover:border-white/30 hover:bg-white/5">
                   Get seats
                 </Link>

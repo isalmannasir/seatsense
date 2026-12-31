@@ -1,6 +1,9 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { db } from "./db";
 import { priceFor } from "./seats";
+import { autoRemindersOn } from "./notify";
+import { fmtMoney } from "./time";
+import { e164, smsLink } from "./phone";
 
 export const SPLIT_MINUTES = 15;
 
@@ -136,12 +139,14 @@ export async function payShare(token: string, now = new Date()) {
   });
 }
 
-/** Releases seats of a split that ran out of time. Paid shares are flagged for refund by the gateway. */
+/** Releases seats of a split that ran out of time. Paid shares become REFUND_DUE. */
 export async function expireSplit(splitId: string, now = new Date()): Promise<boolean> {
   return db().$transaction(async (tx) => {
     const split = await tx.splitPayment.findUnique({ where: { id: splitId }, include: { order: true } });
     if (!split || split.expiresAt > now || split.order.status !== "AWAITING_SHARES") return false;
     await tx.order.update({ where: { id: split.orderId }, data: { status: "CANCELLED" } });
+    // The seats go back on sale, so anyone who already paid (the booker included) is owed their money back.
+    await tx.paymentShare.updateMany({ where: { splitId, status: "PAID" }, data: { status: "REFUND_DUE" } });
     if (split.order.holdId) {
       await tx.eventSeat.updateMany({ where: { holdId: split.order.holdId, status: "HELD" }, data: { status: "AVAILABLE", holdId: null, heldUntil: null } });
       await tx.hold.update({ where: { id: split.order.holdId }, data: { status: "RELEASED" } });
@@ -150,23 +155,25 @@ export async function expireSplit(splitId: string, now = new Date()): Promise<bo
   });
 }
 
-/** Queues a WhatsApp reminder for an unpaid share (sent by the WhatsApp adapter once connected). */
+/**
+ * A reminder for an unpaid share. Always returns an sms: link the booker can send from their own
+ * phone. When an SMS provider is connected (see notify.ts) it also queues an automatic text;
+ * `queued` says whether it did, so the UI never claims a send that didn't happen.
+ */
 export async function nudgeShare(shareId: string, userId: string, baseUrl: string, now = new Date()) {
   const share = await db().paymentShare.findUniqueOrThrow({ where: { id: shareId }, include: { split: { include: { order: { include: { event: true, user: true } } } } } });
   if (share.split.order.userId !== userId) throw new Error("Only the person who booked can send reminders");
-  if (share.status === "PAID") return share;
-  if (share.nudgedAt && now.getTime() - share.nudgedAt.getTime() < 60_000) return share; // at most one nudge a minute
   const { order } = share.split;
+  const cc = process.env["APP_PHONE_COUNTRY"];
   const mins = Math.max(0, Math.ceil((share.split.expiresAt.getTime() - now.getTime()) / 6e4));
-  await db().outbox.create({
-    data: {
-      organisationId: order.organisationId,
-      channel: "whatsapp",
-      to: share.phone ?? "",
-      body: `${order.user.name} is holding seat ${share.seatLabel} for you at ${order.event.title}. Pay your Rs ${share.amount.toLocaleString("en-US")} share in the next ${mins} min: ${baseUrl}/pay/${share.token}`,
-    },
-  });
-  return db().paymentShare.update({ where: { id: shareId }, data: { nudgedAt: now } });
+  const text = `${order.user.name} is holding seat ${share.seatLabel} for you at ${order.event.title}. Pay your ${fmtMoney(share.amount)} share in the next ${mins} min: ${baseUrl}/pay/${share.token}`;
+  const sms = smsLink(share.phone, text, cc);
+  if (share.status !== "PENDING") return { sms, queued: false };
+  const recent = share.nudgedAt && now.getTime() - share.nudgedAt.getTime() < 60_000; // at most one automatic text a minute
+  if (!autoRemindersOn() || !e164(share.phone, cc) || recent) return { sms, queued: false };
+  await db().outbox.create({ data: { organisationId: order.organisationId, channel: "sms", to: share.phone ?? "", body: `${text} Reply STOP to opt out.` } });
+  await db().paymentShare.update({ where: { id: shareId }, data: { nudgedAt: now } });
+  return { sms, queued: true };
 }
 
 /** What the checkout page shows for a hold. Null if it isn't the viewer's live hold. */

@@ -10,7 +10,7 @@ test("split the bill: friends pay from their links, then tickets are issued", as
   const names = page.locator("input[name=name]");
   await names.nth(0).fill("Bilal Qureshi");
   await names.nth(1).fill("Sana Mir");
-  await page.locator("input[name=phone]").nth(0).fill("+923001112223");
+  await page.locator("input[name=phone]").nth(0).fill("(212) 555-0177");
   await page.getByTestId("start-split").click();
 
   await expect(page.getByRole("heading", { name: "Split with friends" })).toBeVisible();
@@ -18,7 +18,10 @@ test("split the bill: friends pay from their links, then tickets are issued", as
   await expect(page.getByTestId("share").first()).toContainText("Paid");
   await expect(page.getByText(/Seats held for Bilal and Sana for \d+:\d\d/)).toBeVisible();
   await page.getByTestId("nudge").click();
-  await expect(page.getByRole("status")).toContainText("Reminder sent");
+  // No SMS provider in tests: the page offers a text link per friend instead of claiming it sent one.
+  const manual = page.getByTestId("manual-reminders").getByRole("link");
+  await expect(manual).toHaveCount(2);
+  await expect(manual.first()).toHaveAttribute("href", /^sms:\+12125550177\?&body=/);
 
   // Friends pay from their links (taken from the page's copy action data)
   const links = await page.evaluate(async () => {

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { db, fmtRs, seatMap } from "@seatsense/core";
+import { db, fmtMoney, seatMap } from "@seatsense/core";
 import { OrganiserNav } from "@/components/nav";
 import { requireOrganiser } from "@/lib/organiser";
 
@@ -20,7 +20,7 @@ export default async function SeatingPage({ params }: { params: Promise<{ id: st
           {map.tiers.map((t) => (
             <div key={t.id} className="rounded-[22px] border border-line bg-panel px-5 py-4">
               <p className="flex items-center gap-2 text-[15px] font-semibold"><span className="size-3 rounded-[3px]" style={{ background: t.color }} /> {t.name}</p>
-              <p className="mt-1 text-[26px] font-bold">{t.price === 0 ? "Free" : fmtRs(t.price)}</p>
+              <p className="mt-1 text-[26px] font-bold">{t.price === 0 ? "Free" : fmtMoney(t.price)}</p>
               <p className="text-[13px] text-muted">{map.seats.filter((s) => s.tierId === t.id).length} seats · {t.accessNote ?? "No access note"}</p>
             </div>
           ))}

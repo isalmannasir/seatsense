@@ -1,4 +1,4 @@
-import { addDays, atLocal, fmtRs, localWeekday, startOfLocalDay } from "./time";
+import { addDays, atLocal, fmtMoney, localWeekday, startOfLocalDay } from "./time";
 
 /** Filters understood from a plain-language query. Same shape whether Claude or the rule parser produced it. */
 export type Filters = {
@@ -16,7 +16,7 @@ export const CATEGORIES = ["Live music", "Sports", "Comedy", "Food", "Talks", "T
 
 const CATEGORY_WORDS: Record<string, RegExp> = {
   "Live music": /\b(live music|music|concerts?|gigs?|bands?|sufi|qawwali|acoustic|unplugged|singer|dj)\b/,
-  Sports: /\b(sports?|cricket|t20|match(es)?|football|hockey|psl)\b/,
+  Sports: /\b(sports?|games?|basketball|baseball|football|soccer|hockey|nba|nfl|mlb|nhl|match(es)?|cricket)\b/,
   Comedy: /\b(comedy|stand[- ]?up|laughs?|funny|comedian)\b/,
   Food: /\b(food|eat|dinner|street food|market|foodie)\b/,
   Talks: /\b(talks?|books?|lit(erature)? fest|authors?|lecture|poetry)\b/,
@@ -26,7 +26,7 @@ const CATEGORY_WORDS: Record<string, RegExp> = {
 
 const NUMBER_WORDS: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, ten: 10 };
 const STOP = new Set(
-  "a an the and or with for of to in on at this next some something somewhere me my our us we i want looking find under below less than over rs pkr k weekend tonight today tomorrow group people seats seat together".split(" "),
+  "a an the and or with for of to in on at this next some something somewhere me my our us we i want looking find under below less than over usd dollar dollars bucks k weekend tonight today tomorrow group people seats seat together".split(" "),
 );
 
 function parseAmount(raw: string, k: string | undefined): number {
@@ -71,8 +71,8 @@ export function parseQuery(query: string, now = new Date()): Filters {
   if (f.groupSize !== undefined) f.groupSize = Math.min(10, Math.max(1, f.groupSize));
 
   // Price
-  const p = q.match(/\b(?:under|below|less than|max(?:imum)?|budget(?: of)?|upto|up to|within)\s*(?:rs\.?|pkr)?\s*([\d,]+(?:\.\d+)?)\s*(k)?\b/);
-  if (p?.[1]) f.maxPrice = parseAmount(p[1], p[2]);
+  const p = q.match(/\b(?:under|below|less than|max(?:imum)?|budget(?: of)?|upto|up to|within)\s*(?:\$|usd\s*)?\s*([\d,]+(?:\.\d+)?)\s*(k)?\b/);
+  if (p?.[1]) f.maxPrice = parseAmount(p[1], p[2]) * 100; // dollars to cents
   else if (/\bfree\b/.test(q)) f.maxPrice = 0;
 
   // Categories
@@ -106,7 +106,7 @@ export function chipsFor(f: Filters): Chip[] {
   if (f.when) chips.push({ kind: "when", label: f.when.label });
   if (f.groupSize) chips.push({ kind: "group", label: f.groupSize === 1 ? "Just you" : `Group of ${f.groupSize}` });
   for (const c of f.categories) chips.push({ kind: "category", label: c });
-  if (f.maxPrice !== undefined) chips.push({ kind: "price", label: f.maxPrice === 0 ? "Free" : `Under ${fmtRs(f.maxPrice)}` });
+  if (f.maxPrice !== undefined) chips.push({ kind: "price", label: f.maxPrice === 0 ? "Free" : `Under ${fmtMoney(f.maxPrice)}` });
   return chips;
 }
 

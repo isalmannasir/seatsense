@@ -1,4 +1,4 @@
-import { fmtRs } from "./time";
+import { fmtMoney } from "./time";
 
 export const HOLD_MINUTES = 10;
 export const BOOKING_FEE_RATE = 0.04;
@@ -80,7 +80,9 @@ function nearestExit(map: SeatMap, rowIndex: number, column: number, stepFree = 
     const m = Math.hypot((x.rowIndex - rowIndex) * map.rowDepthM, (x.column - column) * map.seatWidthM);
     if (m < best.m) best = { name: x.name, m };
   }
-  return { name: best.name, metres: Number.isFinite(best.m) ? Math.max(5, Math.round(best.m / 5) * 5) : 0 };
+  const metres = Number.isFinite(best.m) ? best.m : 0;
+  // Fans in the US read distances in feet; rounded to the nearest 10 ft so it doesn't look falsely exact.
+  return { name: best.name, metres: Math.max(5, Math.round(metres / 5) * 5), feet: metres ? Math.max(10, Math.round((metres * 3.281) / 10) * 10) : 0 };
 }
 
 /**
@@ -148,10 +150,10 @@ export function describePick(map: SeatMap, seats: MapSeat[], budgetPerPerson?: n
   const parts: string[] = [];
   parts.push(adjacent ? (n > 1 ? "together" : "a single seat") : "split across seats");
   parts.push(viewPhrase(rowScore, isCentre, first.rowIndex <= 1));
-  if (exit.name) parts.push(`${exit.metres} m from the nearest exit`);
+  if (exit.name) parts.push(`${exit.feet} ft from the nearest exit`);
   let reason = `Row ${first.row}, ${sectionLabel(section.name)}: ${parts.join(", ")}.`;
   if (budgetPerPerson !== undefined) {
-    reason += maxPrice <= budgetPerPerson ? ` Within your ${fmtRs(budgetPerPerson)} per-person budget.` : ` Over your ${fmtRs(budgetPerPerson)} per-person budget.`;
+    reason += maxPrice <= budgetPerPerson ? ` Within your ${fmtMoney(budgetPerPerson)} per-person budget.` : ` Over your ${fmtMoney(budgetPerPerson)} per-person budget.`;
   }
   const numbers = sorted.map((s) => s.number);
   const range = adjacent && n > 1 ? `${numbers[0]}–${numbers[n - 1]}` : numbers.join(", ");
@@ -167,7 +169,7 @@ export function describePick(map: SeatMap, seats: MapSeat[], budgetPerPerson?: n
     title: `Best seats for ${n}, picked for you`,
     reason,
     facts: {
-      view: isCentre ? (rowScore > 0.7 ? "Clear, centre-stage" : "Centre-stage") : `Side view, ${section.name.toLowerCase()} block`,
+      view: isCentre ? (rowScore > 0.7 ? "Clear, center-stage" : "Center-stage") : `Side view, ${section.name.toLowerCase()} block`,
       access: tier.accessNote ?? (stepFree.name ? `${stepFree.name}, step-free` : "Steps to your row"),
       together: adjacent ? (n === 1 ? "One seat" : `All ${n} seats side by side`) : `Seats ${range}, not side by side`,
     },

@@ -1,24 +1,59 @@
-// Pakistan has no daylight saving, so a fixed UTC+5 offset is exact for PKT.
-export const TZ_OFFSET_MIN = 5 * 60;
+// All dates show in the launch city's time zone (APP_TIMEZONE, an IANA name), daylight saving included.
+// Next inlines APP_TIMEZONE and APP_CURRENCY into client bundles (see apps/web/next.config.ts).
+const env = (k: string) => (typeof process !== "undefined" ? process.env[k] : undefined);
+export const APP_TIMEZONE = env("APP_TIMEZONE") || "America/New_York";
+export const APP_CURRENCY = env("APP_CURRENCY") || "USD";
+
 const DAY = 864e5;
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** A Date whose UTC fields read as PKT wall-clock time. */
-const local = (d: Date) => new Date(d.getTime() + TZ_OFFSET_MIN * 6e4);
-
-/** Midnight PKT of the day containing d, as a real instant. */
-export function startOfLocalDay(d: Date): Date {
-  const l = local(d);
-  return new Date(Date.UTC(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate()) - TZ_OFFSET_MIN * 6e4);
+const parts = new Map<string, Intl.DateTimeFormat>();
+function fmt(tz: string) {
+  let f = parts.get(tz);
+  if (!f) {
+    f = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" });
+    parts.set(tz, f);
+  }
+  return f;
 }
 
-export const addDays = (d: Date, n: number) => new Date(d.getTime() + n * DAY);
+/** A Date whose UTC fields read as wall-clock time in tz. */
+function local(d: Date, tz = APP_TIMEZONE): Date {
+  const p = Object.fromEntries(fmt(tz).formatToParts(d).map((x) => [x.type, x.value]));
+  return new Date(Date.UTC(+p["year"]!, +p["month"]! - 1, +p["day"]!, +p["hour"]!, +p["minute"]!, +p["second"]!));
+}
+
+/** Minutes tz is ahead of UTC at instant d (negative in the Americas). */
+export const offsetMinutes = (d: Date, tz = APP_TIMEZONE) => Math.round((local(d, tz).getTime() - Math.floor(d.getTime() / 1000) * 1000) / 6e4);
+
+/** The instant at which the wall clock in tz reads y-m-d h:mi. */
+function fromLocal(y: number, mo: number, d: number, h: number, mi: number, tz = APP_TIMEZONE): Date {
+  const wall = Date.UTC(y, mo, d, h, mi);
+  let t = wall - offsetMinutes(new Date(wall), tz) * 6e4;
+  t = wall - offsetMinutes(new Date(t), tz) * 6e4; // second pass lands on the right side of a DST change
+  return new Date(t);
+}
+
+/** Local midnight of the day containing d, as a real instant. */
+export function startOfLocalDay(d: Date): Date {
+  const l = local(d);
+  return fromLocal(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate(), 0, 0);
+}
+
+/** Same local time n days later (calendar days, so a DST change doesn't shift it by an hour). */
+export function addDays(d: Date, n: number): Date {
+  const l = local(d);
+  const shifted = new Date(l.getTime() + n * DAY);
+  return fromLocal(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate(), shifted.getUTCHours(), shifted.getUTCMinutes());
+}
+
 export const localWeekday = (d: Date) => local(d).getUTCDay();
 
-/** PKT wall-clock time to an instant. */
+/** Local wall-clock time on the day of `day`, as an instant. */
 export function atLocal(day: Date, hour: number, minute = 0): Date {
-  return new Date(startOfLocalDay(day).getTime() + (hour * 60 + minute) * 6e4);
+  const l = local(day);
+  return fromLocal(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate(), hour, minute);
 }
 
 /** "Sat 20 Dec" */
@@ -44,5 +79,12 @@ export function fmtClock(d: Date): string {
   return `${h12}:${String(l.getUTCMinutes()).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 }
 
-/** "Rs 4,500" */
-export const fmtRs = (n: number) => `Rs ${Math.round(n).toLocaleString("en-US")}`;
+/**
+ * Money is stored in minor units (cents). "$45", "$178.20".
+ * Whole amounts drop the cents, as on the designs.
+ */
+export function fmtMoney(cents: number, currency = APP_CURRENCY): string {
+  const v = Math.round(cents) / 100;
+  const whole = Number.isInteger(v);
+  return new Intl.NumberFormat("en-US", { style: "currency", currency, minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).format(v);
+}

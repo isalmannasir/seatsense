@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { fmtRs, splitView } from "@seatsense/core";
+import { fmtMoney, splitView } from "@seatsense/core";
 import { Cover } from "@/components/cover";
 import { MobileShell } from "@/components/mobile-shell";
 import { baseUrl } from "@/lib/base-url";
@@ -42,14 +42,14 @@ export default async function SplitPage({ params }: { params: Promise<{ id: stri
               {tier} · Row {row} · Seats {nums.length > 1 ? `${nums[0]}–${nums[nums.length - 1]}` : nums[0]}
             </p>
           </div>
-          <p className="text-[22px] font-bold tracking-[-0.02em]">{fmtRs(v.total)}</p>
+          <p className="text-[22px] font-bold tracking-[-0.02em]">{fmtMoney(v.total)}</p>
         </div>
       </div>
 
       <div className="mt-5 flex items-center justify-between text-[14px]">
         <span className="text-muted">Collected</span>
         <span className="font-semibold" data-testid="collected">
-          {fmtRs(v.collected)} of {v.total.toLocaleString("en-US")}
+          {fmtMoney(v.collected)} of {fmtMoney(v.total)}
         </span>
       </div>
       <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-line">
@@ -67,11 +67,13 @@ export default async function SplitPage({ params }: { params: Promise<{ id: stri
                 {s.name} {s.isOwner && <span className="text-[13px] text-muted">You</span>}
               </p>
               <p className="text-[12.5px] text-muted">
-                Seat {s.seatLabel} · {fmtRs(s.amount)}
+                Seat {s.seatLabel} · {fmtMoney(s.amount)}
               </p>
             </div>
             {s.status === "PAID" ? (
               <span className="rounded-full bg-[#17281f] px-2.5 py-0.5 text-[12.5px] font-semibold text-[#5cc283]">Paid</span>
+            ) : s.status === "REFUND_DUE" ? (
+              <span className="rounded-full bg-line px-2.5 py-0.5 text-[12.5px] font-semibold text-muted">Refund due</span>
             ) : (
               <span className="rounded-full bg-[#3a2118] px-2.5 py-0.5 text-[12.5px] font-semibold text-[#e0824c]">Pending</span>
             )}

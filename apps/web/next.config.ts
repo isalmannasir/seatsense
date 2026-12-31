@@ -4,6 +4,13 @@ const config: NextConfig = {
   transpilePackages: ["@seatsense/core"],
   serverExternalPackages: ["pg"],
   poweredByHeader: false,
+  // Market settings, read by shared formatting code on both server and client.
+  env: {
+    APP_TIMEZONE: process.env["APP_TIMEZONE"] || "America/New_York",
+    APP_CURRENCY: process.env["APP_CURRENCY"] || "USD",
+    APP_CITY: process.env["APP_CITY"] || "New York",
+    APP_PHONE_COUNTRY: process.env["APP_PHONE_COUNTRY"] || "1",
+  },
   async headers() {
     return [
       {

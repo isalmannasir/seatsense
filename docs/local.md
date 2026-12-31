@@ -25,7 +25,7 @@ Demo accounts (password `seatsense-demo-1`): fan `zara@seatsense.demo`, organise
 
 | Page | URL |
 |---|---|
-| AI discover | `/?q=something fun with friends this weekend, live music, under Rs 5,000` |
+| AI discover | `/?q=something fun with friends this weekend, live music, under $50` |
 | Seat map | `/events/sufi-nights-live?group=4&budget=5000` |
 | Tickets | `/tickets` |
 | Organiser sales | `/organiser` → Sufi Nights Live |
@@ -45,5 +45,5 @@ Demo accounts (password `seatsense-demo-1`): fan `zara@seatsense.demo`, organise
 | `DATABASE_URL` | web | Postgres |
 | `TICKET_SIGNING_SECRET` | web | Signs QR codes. Required in production. |
 | `AI_SERVICE_URL`, `AI_SERVICE_TOKEN` | web | Query understanding service |
-| `PUBLIC_BASE_URL` | web | Base for pay and ticket links in WhatsApp messages |
+| `PUBLIC_BASE_URL` | web | Base for pay and ticket links in text messages |
 | `ANTHROPIC_API_KEY`, `AI_SERVICE_TOKEN` | ai | Claude access and the shared token |

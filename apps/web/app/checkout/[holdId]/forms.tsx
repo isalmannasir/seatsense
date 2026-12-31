@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { CreditCard, Timer, Users } from "lucide-react";
-import { fmtRs } from "@seatsense/core/pure";
+import { fmtMoney } from "@seatsense/core/pure";
 import { payFullAction, splitAction, type CheckoutState } from "./actions";
 
 type Seat = { id: string; label: string; price: number };
@@ -30,7 +30,7 @@ export function CheckoutForms({ holdId, expiresAt, total, seats }: { holdId: str
       </p>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Choice active={mode === "full"} onClick={() => setMode("full")} icon={CreditCard} title="Pay for everyone" sub={`${fmtRs(total)} now`} />
+        <Choice active={mode === "full"} onClick={() => setMode("full")} icon={CreditCard} title="Pay for everyone" sub={`${fmtMoney(total)} now`} />
         <Choice active={mode === "split"} onClick={() => setMode("split")} disabled={seats.length < 2} icon={Users} title="Split the bill" sub={seats.length < 2 ? "Needs 2+ seats" : "Everyone pays their share"} />
       </div>
 
@@ -44,24 +44,24 @@ export function CheckoutForms({ holdId, expiresAt, total, seats }: { holdId: str
             className="btn-grad mt-5 h-[54px] w-full rounded-full text-[17px] font-semibold disabled:opacity-60"
             data-testid="pay-full"
           >
-            {paying ? "Paying…" : `Pay ${fmtRs(total)}`}
+            {paying ? "Paying…" : `Pay ${fmtMoney(total)}`}
           </button>
         </div>
       ) : (
         <form action={splitFormAction} className="panel space-y-4 p-6">
           <p className="text-[14px] text-muted">
-            You pay seat {seats[0]!.label} now ({fmtRs(seats[0]!.price)}). Each friend gets a WhatsApp link to pay their own seat. We hold all the seats for 15 minutes while payments come in.
+            You pay seat {seats[0]!.label} now ({fmtMoney(seats[0]!.price)}). Each friend gets a link by text to pay for their own seat. We hold all the seats for 15 minutes while payments come in.
           </p>
           {friends.map((s, i) => (
             <div key={s.id} className="grid grid-cols-[64px_1fr_1fr] items-center gap-3">
               <span className="text-[14px] font-semibold">Seat {s.label}</span>
               <input name="name" required placeholder={`Friend ${i + 1} name`} aria-label={`Name for seat ${s.label}`} className="h-11 rounded-xl border border-line-2 bg-panel-2 px-3 text-[15px] outline-none placeholder:text-dim focus:border-brand/60" />
-              <input name="phone" type="tel" placeholder="WhatsApp number" aria-label={`WhatsApp for seat ${s.label}`} className="h-11 rounded-xl border border-line-2 bg-panel-2 px-3 text-[15px] outline-none placeholder:text-dim focus:border-brand/60" />
+              <input name="phone" type="tel" placeholder="Mobile number" aria-label={`Mobile number for seat ${s.label}`} className="h-11 rounded-xl border border-line-2 bg-panel-2 px-3 text-[15px] outline-none placeholder:text-dim focus:border-brand/60" />
             </div>
           ))}
           {splitState.error && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-[14px] text-red-300">{splitState.error}</p>}
           <button disabled={splitting || left === 0} className="btn-grad h-[54px] w-full rounded-full text-[17px] font-semibold disabled:opacity-60" data-testid="start-split">
-            {splitting ? "Setting up…" : `Pay my share · ${fmtRs(seats[0]!.price)}`}
+            {splitting ? "Setting up…" : `Pay my share · ${fmtMoney(seats[0]!.price)}`}
           </button>
         </form>
       )}

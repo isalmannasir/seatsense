@@ -2,3 +2,4 @@
 export * from "./seatlogic";
 export * from "./search";
 export * from "./time";
+export * from "./phone";
