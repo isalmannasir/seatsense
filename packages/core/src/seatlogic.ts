@@ -150,7 +150,7 @@ export function describePick(map: SeatMap, seats: MapSeat[], budgetPerPerson?: n
   const parts: string[] = [];
   parts.push(adjacent ? (n > 1 ? "together" : "a single seat") : "split across seats");
   parts.push(viewPhrase(rowScore, isCentre, first.rowIndex <= 1));
-  if (exit.name) parts.push(`${exit.feet} ft from the nearest exit`);
+  if (exit.name) parts.push(`${exit.feet}\u00a0ft from the nearest exit`); // no line break between number and unit
   let reason = `Row ${first.row}, ${sectionLabel(section.name)}: ${parts.join(", ")}.`;
   if (budgetPerPerson !== undefined) {
     reason += maxPrice <= budgetPerPerson ? ` Within your ${fmtMoney(budgetPerPerson)} per-person budget.` : ` Over your ${fmtMoney(budgetPerPerson)} per-person budget.`;
