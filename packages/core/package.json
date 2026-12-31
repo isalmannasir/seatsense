@@ -1,0 +1,30 @@
+{
+  "name": "@seatsense/core",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "generate": "prisma generate",
+    "migrate": "prisma migrate deploy",
+    "seed": "tsx prisma/seed.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "prisma migrate deploy && vitest run",
+    "postinstall": "prisma generate"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "prisma": "7.10.1",
+    "tsx": "4.23.16",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "pg": "^8.23.1"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./pure": "./src/pure.ts"
+  }
+}

@@ -1,0 +1,315 @@
+// SeatSense data model v1 (spec section 6). Every tenant table carries organisationId.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MemberRole {
+  ADMIN
+  STAFF
+}
+
+enum SeatStatus {
+  AVAILABLE
+  HELD
+  SOLD
+}
+
+enum HoldStatus {
+  ACTIVE
+  CONVERTED
+  RELEASED
+}
+
+enum OrderStatus {
+  PAID
+  AWAITING_SHARES
+  CANCELLED
+}
+
+enum ShareStatus {
+  PENDING
+  PAID
+}
+
+model Organisation {
+  id          String       @id @default(cuid())
+  name        String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  memberships Membership[]
+  venues      Venue[]
+  events      Event[]
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  name         String
+  phone        String?
+  passwordHash String
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  memberships  Membership[]
+  sessions     Session[]
+  holds        Hold[]
+  orders       Order[]
+}
+
+model Membership {
+  id             String       @id @default(cuid())
+  organisationId String
+  userId         String
+  role           MemberRole
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organisationId, userId])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Venue {
+  id             String       @id @default(cuid())
+  organisationId String
+  name           String
+  city           String
+  // Metres from the stage edge to row A, and seat pitch, used to explain picks.
+  rowDepthM      Float        @default(1.0)
+  seatWidthM     Float        @default(0.6)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  sections       Section[]
+  exits          Exit[]
+  events         Event[]
+}
+
+/// A physical group of seats on the map (left, centre, right).
+model Section {
+  id             String   @id @default(cuid())
+  organisationId String
+  venueId        String
+  name           String
+  position       Int
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  venue          Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  seats          Seat[]
+
+  @@unique([venueId, position])
+}
+
+model Seat {
+  id             String      @id @default(cuid())
+  organisationId String
+  sectionId      String
+  row            String
+  rowIndex       Int
+  number         Int
+  /// Column across the whole venue, left to right, used for adjacency and distance.
+  column         Int
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  section        Section     @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  eventSeats     EventSeat[]
+
+  @@unique([sectionId, row, number])
+}
+
+model Exit {
+  id             String   @id @default(cuid())
+  organisationId String
+  venueId        String
+  name           String
+  rowIndex       Float
+  column         Float
+  stepFree       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  venue          Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+}
+
+model Event {
+  id             String       @id @default(cuid())
+  organisationId String
+  venueId        String
+  slug           String       @unique
+  title          String
+  category       String
+  tags           String[]
+  description    String
+  startsAt       DateTime
+  doorsAt        DateTime
+  gate           String
+  cover          String
+  onSaleAt       DateTime
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  venue          Venue        @relation(fields: [venueId], references: [id])
+  tiers          PriceTier[]
+  seats          EventSeat[]
+  holds          Hold[]
+  orders         Order[]
+  searches       SearchQuery[]
+}
+
+/// A price block, e.g. VIP rows A-C at Rs 9,000.
+model PriceTier {
+  id             String      @id @default(cuid())
+  organisationId String
+  eventId        String
+  name           String
+  price          Int
+  color          String
+  accessNote     String?
+  position       Int
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  event          Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  seats          EventSeat[]
+}
+
+/// One seat for one event. The single source of truth for availability (ADR 0001).
+model EventSeat {
+  id             String     @id @default(cuid())
+  organisationId String
+  eventId        String
+  seatId         String
+  tierId         String
+  status         SeatStatus @default(AVAILABLE)
+  holdId         String?
+  heldUntil      DateTime?
+  soldAt         DateTime?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  event          Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  seat           Seat       @relation(fields: [seatId], references: [id], onDelete: Cascade)
+  tier           PriceTier  @relation(fields: [tierId], references: [id])
+  hold           Hold?      @relation(fields: [holdId], references: [id])
+  ticket         Ticket?
+
+  @@unique([eventId, seatId])
+  @@index([eventId, status])
+}
+
+model Hold {
+  id             String      @id @default(cuid())
+  organisationId String
+  eventId        String
+  userId         String
+  status         HoldStatus  @default(ACTIVE)
+  expiresAt      DateTime
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  event          Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  seats          EventSeat[]
+  order          Order?
+}
+
+model Order {
+  id             String        @id @default(cuid())
+  organisationId String
+  eventId        String
+  userId         String
+  holdId         String?       @unique
+  status         OrderStatus
+  subtotal       Int
+  fee            Int
+  discount       Int
+  total          Int
+  groupSize      Int
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  event          Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hold           Hold?         @relation(fields: [holdId], references: [id])
+  tickets        Ticket[]
+  split          SplitPayment?
+}
+
+model Ticket {
+  id             String    @id @default(cuid())
+  organisationId String
+  orderId        String
+  eventSeatId    String    @unique
+  holderName     String
+  code           String    @unique
+  scannedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  order          Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  eventSeat      EventSeat @relation(fields: [eventSeatId], references: [id])
+}
+
+model SplitPayment {
+  id             String         @id @default(cuid())
+  organisationId String
+  orderId        String         @unique
+  expiresAt      DateTime
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  order          Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  shares         PaymentShare[]
+}
+
+model PaymentShare {
+  id             String       @id @default(cuid())
+  organisationId String
+  splitId        String
+  name           String
+  phone          String?
+  seatLabel      String
+  amount         Int
+  token          String       @unique
+  isOwner        Boolean      @default(false)
+  status         ShareStatus  @default(PENDING)
+  paidAt         DateTime?
+  nudgedAt       DateTime?
+  position       Int
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  split          SplitPayment @relation(fields: [splitId], references: [id], onDelete: Cascade)
+}
+
+/// Outbound messages (WhatsApp nudges, ticket sends). A sender drains PENDING rows.
+model Outbox {
+  id             String   @id @default(cuid())
+  organisationId String
+  channel        String
+  to             String
+  body           String
+  status         String   @default("PENDING")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+/// What fans ask for: the raw query, the filters understood, and the event they opened.
+model SearchQuery {
+  id             String   @id @default(cuid())
+  organisationId String?
+  eventId        String?
+  query          String
+  filters        Json
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  event          Event?   @relation(fields: [eventId], references: [id], onDelete: SetNull)
+
+  @@index([eventId])
+}
