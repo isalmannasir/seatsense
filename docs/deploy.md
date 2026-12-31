@@ -25,6 +25,8 @@ Storage tab. That adds `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (dire
 | `AI_SERVICE_TOKEN` | Random 32+ characters, the same value on both projects |
 | `APP_CITY`, `APP_TIMEZONE` | Launch city and its IANA zone. Defaults: New York, America/New_York |
 | `RESEND_API_KEY`, `EMAIL_DOMAIN` | Password reset emails. Same Resend account as SupportIQ, with its own verified domain such as `seatsense-mail.nexlsolutions.com`. Without them, the forgot-password page says reset isn't switched on. |
+| `STRIPE_SECRET_KEY` | Card payments. Start with the test key (`sk_test_…`) from Stripe › Developers › API keys; switch to the live key at launch. Without it, checkout stays in test mode and says so. |
+| `STRIPE_WEBHOOK_SECRET` | The `whsec_…` signing secret of the webhook below. |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_MESSAGING_SERVICE_SID` | Optional. Without them, fans send reminders from their own phone. |
 
 `seatsense-ai`:
@@ -48,3 +50,10 @@ Without `AI_SERVICE_URL`, search still works with the rule parser.
 
 Production starts empty, and `seedDemo` refuses to run there (it wipes every table). Loading demo events on the
 live site needs Muhammad's yes, and must happen before any real data exists.
+
+## Stripe webhook
+
+In Stripe › Developers › Webhooks, add an endpoint `https://seatsense.nexlsolutions.com/api/stripe/webhook` (snapshot events) for
+`checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded` and
+`checkout.session.async_payment_failed`. Copy its signing secret into `STRIPE_WEBHOOK_SECRET`. Tickets also appear when the fan
+returns from Stripe, so a slow webhook never leaves a paid fan without tickets.

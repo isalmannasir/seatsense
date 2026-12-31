@@ -16,3 +16,4 @@ export * from "./email";
 export * from "./account";
 export * from "./event-admin";
 export * from "./notices";
+export * from "./payments";

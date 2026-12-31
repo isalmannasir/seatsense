@@ -108,6 +108,8 @@ export async function cancelEvent(organisationId: string, eventId: string, reaso
       await tx.hold.updateMany({ where: { id: { in: ids } }, data: { status: "RELEASED" } });
     }
     const refunds = await tx.order.updateMany({ where: { eventId, status: "PAID" }, data: { status: "REFUND_DUE" } });
+    // Fans still on the card page: their seats are gone, and a payment that lands later is marked for refund.
+    await tx.order.updateMany({ where: { eventId, status: "AWAITING_PAYMENT" }, data: { status: "CANCELLED" } });
     const splits = await tx.$queryRaw<{ id: string }[]>`
       SELECT id FROM "Order" WHERE "eventId" = ${eventId} AND status = 'AWAITING_SHARES' FOR UPDATE`;
     if (splits.length) {

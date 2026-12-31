@@ -13,6 +13,18 @@ const env = {
   RESEND_API_URL: "http://127.0.0.1:3199",
 };
 
+// A second server with card payments switched on, talking to the stand-in Stripe from global-setup.ts.
+const CARD_PORT = 3101;
+export const STRIPE_PORT = 3198;
+const cardEnv = {
+  ...env,
+  PORT: String(CARD_PORT),
+  PUBLIC_BASE_URL: `http://127.0.0.1:${CARD_PORT}`,
+  STRIPE_SECRET_KEY: "sk_test_e2e",
+  STRIPE_WEBHOOK_SECRET: "whsec_e2e",
+  STRIPE_API_URL: `http://127.0.0.1:${STRIPE_PORT}`,
+};
+
 export default defineConfig({
   testDir: "e2e",
   globalSetup: "./e2e/global-setup.ts",
@@ -20,6 +32,13 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: process.env["CI"] ? [["list"], ["html", { open: "never" }]] : "list",
-  use: { baseURL: `http://127.0.0.1:${PORT}`, trace: "off", ...devices["Desktop Chrome"], viewport: { width: 1600, height: 1000 } },
-  webServer: [{ command: `pnpm exec next start -p ${PORT}`, url: `http://127.0.0.1:${PORT}/api/health`, env, reuseExistingServer: false, timeout: 60_000 }],
+  use: { trace: "off", ...devices["Desktop Chrome"], viewport: { width: 1600, height: 1000 } },
+  projects: [
+    { name: "test-mode", testIgnore: /cards\.spec\.ts/, use: { baseURL: `http://127.0.0.1:${PORT}` } },
+    { name: "cards", testMatch: /cards\.spec\.ts/, use: { baseURL: `http://127.0.0.1:${CARD_PORT}` } },
+  ],
+  webServer: [
+    { command: `pnpm exec next start -p ${PORT}`, url: `http://127.0.0.1:${PORT}/api/health`, env, reuseExistingServer: false, timeout: 60_000 },
+    { command: `pnpm exec next start -p ${CARD_PORT}`, url: `http://127.0.0.1:${CARD_PORT}/api/health`, env: cardEnv, reuseExistingServer: false, timeout: 60_000 },
+  ],
 });
