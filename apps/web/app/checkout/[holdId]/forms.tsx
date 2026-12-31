@@ -31,7 +31,7 @@ export function CheckoutForms({ holdId, expiresAt, total, seats, live }: { holdI
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Choice active={mode === "full"} onClick={() => setMode("full")} icon={CreditCard} title="Pay for everyone" sub={`${fmtMoney(total)} now`} />
-        <Choice active={mode === "split"} onClick={() => setMode("split")} disabled={seats.length < 2 || live} icon={Users} title="Split the bill" sub={live ? "Coming soon with card payments" : seats.length < 2 ? "Needs 2+ seats" : "Everyone pays their share"} />
+        <Choice active={mode === "split"} onClick={() => setMode("split")} disabled={seats.length < 2} icon={Users} title="Split the bill" sub={seats.length < 2 ? "Needs 2+ seats" : live ? "Everyone pays their share by card" : "Everyone pays their share"} />
       </div>
 
       {mode === "full" ? (
@@ -65,7 +65,7 @@ export function CheckoutForms({ holdId, expiresAt, total, seats, live }: { holdI
           ))}
           {splitState.error && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-[14px] text-red-300">{splitState.error}</p>}
           <button disabled={splitting || left === 0} className="btn-grad h-[54px] w-full rounded-full text-[17px] font-semibold disabled:opacity-60" data-testid="start-split">
-            {splitting ? "Setting up…" : `Pay my share · ${fmtMoney(seats[0]!.price)}`}
+            {splitting ? (live ? "Opening Stripe…" : "Setting up…") : `Pay my share · ${fmtMoney(seats[0]!.price)}`}
           </button>
         </form>
       )}

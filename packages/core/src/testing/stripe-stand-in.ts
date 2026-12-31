@@ -52,7 +52,7 @@ export class StripeStandIn {
       const id = newId("cs");
       const s: StandInSession = {
         id, object: "checkout.session", url: `${this.base}/pay/${id}`, status: "open", payment_status: "unpaid", payment_intent: null,
-        client_reference_id: form.get("client_reference_id"), metadata: { orderId: form.get("metadata[orderId]") ?? "", idem },
+        client_reference_id: form.get("client_reference_id"), metadata: { ...Object.fromEntries([...form].filter(([k]) => k.startsWith("metadata[")).map(([k, v]) => [k.slice(9, -1), v])), idem },
         amount_total: Number(form.get("line_items[0][price_data][unit_amount]")) * Number(form.get("line_items[0][quantity]") ?? 1),
         success_url: form.get("success_url") ?? "", cancel_url: form.get("cancel_url") ?? "", expires_at: Number(form.get("expires_at")), customer_email: form.get("customer_email"),
       };

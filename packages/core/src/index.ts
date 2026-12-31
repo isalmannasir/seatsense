@@ -18,3 +18,4 @@ export * from "./event-admin";
 export * from "./notices";
 export * from "./payments";
 export * from "./refunds";
+export * from "./share-payments";

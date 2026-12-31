@@ -16,7 +16,8 @@ collects and pays them by hand, or Stripe Connect pays them directly) is still M
 - An order is `AWAITING_PAYMENT` until Stripe confirms. Tickets are issued once, by the webhook or by the return page
   (whichever comes first), under a row lock. Each webhook event id is stored, so redeliveries do nothing.
 - A payment that lands after the event was cancelled, or after the seats were released, is marked `REFUND_DUE`.
-- Without `STRIPE_SECRET_KEY` the app stays in test mode, as before. Splitting the bill by card comes in the next ticket.
+- Without `STRIPE_SECRET_KEY` the app stays in test mode, as before.
+- Split bills (SS-17c): each person, the booker included, pays their own share on its own Checkout Session. The split keeps its 15-minute limit; when it runs out, open share sessions are expired and paid shares are refunded at once.
 
 ## Consequences
 Needs a Stripe account, its keys and a webhook (docs/deploy.md). Tests use a stand-in Stripe server

@@ -21,7 +21,8 @@ export default async function SplitPage({ params }: { params: Promise<{ id: stri
   const nums = v.seats.map((s) => s.seat.number);
   const tier = v.seats[0]?.tier.name ?? "";
   const row = [...new Set(v.seats.map((s) => s.seat.row))].join(", ");
-  const pending = v.split.shares.filter((s) => s.status === "PENDING");
+  const pending = v.split.shares.filter((s) => s.status === "PENDING" && !s.isOwner);
+  const myShare = v.split.shares.find((s) => s.isOwner && s.status === "PENDING" && v.order.status === "AWAITING_SHARES");
   const pct = v.total ? (v.collected / v.total) * 100 : 0;
 
   return (
@@ -80,6 +81,12 @@ export default async function SplitPage({ params }: { params: Promise<{ id: stri
           </li>
         ))}
       </ul>
+
+      {myShare && (
+        <Link href={`/pay/${myShare.token}`} className="btn-grad mt-5 flex h-[54px] items-center justify-center rounded-full text-[16px] font-semibold" data-testid="pay-my-share">
+          Pay my share · {fmtMoney(myShare.amount)}
+        </Link>
+      )}
 
       <SplitLive
         splitId={v.split.id}

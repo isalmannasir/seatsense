@@ -31,6 +31,11 @@ export function verifyQrPayload(payload: string): string | null {
 
 const newCode = () => randomBytes(10).toString("base64url").replace(/[-_]/g, "x").toUpperCase();
 
+/** Test-mode payments record money that never moved, so they're refused once card payments are on. */
+function assertTestMode() {
+  if (process.env["STRIPE_SECRET_KEY"]) throw new Error("Card payments are on: pay on Stripe instead");
+}
+
 export class HoldExpiredError extends Error {
   constructor() {
     super("Your hold ran out and the seats were released. Pick seats again.");
@@ -62,6 +67,7 @@ export async function issueTickets(tx: Tx, orderId: string, organisationId: stri
  * so this records a paid order directly.
  */
 export async function checkoutFull(input: { holdId: string; userId: string; now?: Date }) {
+  assertTestMode();
   const now = input.now ?? new Date();
   return db().$transaction(async (tx) => {
     const hold = await liveHold(tx, input.holdId, input.userId, now);
@@ -82,7 +88,7 @@ export async function checkoutFull(input: { holdId: string; userId: string; now?
  * Split the bill (spec F4): one share per seat at face value. The fan pays their own share now;
  * the seats stay held for SPLIT_MINUTES while friends pay from their links.
  */
-export async function checkoutSplit(input: { holdId: string; userId: string; friends: { name: string; phone?: string }[]; now?: Date }) {
+export async function checkoutSplit(input: { holdId: string; userId: string; friends: { name: string; phone?: string }[]; ownerPaysByCard?: boolean; now?: Date }) {
   const now = input.now ?? new Date();
   const expiresAt = new Date(now.getTime() + SPLIT_MINUTES * 6e4);
   return db().$transaction(async (tx) => {
@@ -110,8 +116,9 @@ export async function checkoutSplit(input: { holdId: string; userId: string; fri
         amount: s.tier.price,
         token: randomBytes(16).toString("base64url"),
         isOwner: i === 0,
-        status: i === 0 ? "PAID" : "PENDING",
-        paidAt: i === 0 ? now : null,
+        // In test mode the booker's share counts as paid; with card payments they pay it on Stripe like everyone else.
+        status: i === 0 && !input.ownerPaysByCard ? "PAID" : "PENDING",
+        paidAt: i === 0 && !input.ownerPaysByCard ? now : null,
         position: i,
       })),
     });
@@ -121,6 +128,7 @@ export async function checkoutSplit(input: { holdId: string; userId: string; fri
 
 /** A friend pays their share from the link. When the last share lands, tickets are issued. */
 export async function payShare(token: string, now = new Date()) {
+  assertTestMode();
   return db().$transaction(async (tx) => {
     const share = await tx.paymentShare.findUnique({ where: { token }, include: { split: { include: { order: { include: { hold: { include: { seats: true } }, user: true } } } } } });
     if (!share) throw new Error("This payment link is not valid");
@@ -131,19 +139,42 @@ export async function payShare(token: string, now = new Date()) {
     // Lock the order too, so an event cancelled at this moment can't take money for released seats.
     const [locked] = await tx.$queryRaw<{ status: string }[]>`SELECT status::text FROM "Order" WHERE id = ${split.orderId} FOR UPDATE`;
     if (locked?.status !== "AWAITING_SHARES") throw new HoldExpiredError();
-    await tx.paymentShare.update({ where: { id: share.id }, data: { status: "PAID", paidAt: now } });
-    const pending = await tx.paymentShare.count({ where: { splitId: split.id, status: "PENDING" } });
-    if (pending > 0) return { share, complete: false, orderId: split.orderId, justCompleted: false };
-    const order = split.order;
-    await tx.order.update({ where: { id: order.id }, data: { status: "PAID" } });
-    await issueTickets(tx, order.id, order.organisationId, order.hold!.seats.map((s) => s.id), order.user.name, now);
-    await tx.hold.update({ where: { id: order.holdId! }, data: { status: "CONVERTED" } });
-    return { share, complete: true, orderId: order.id, justCompleted: true };
+    const r = await markSharePaid(tx, share.id, now);
+    return { share, ...r, justCompleted: r.complete };
   });
+}
+
+/**
+ * Marks a share paid and, if it was the last one, issues the tickets. The caller has locked the split
+ * and order rows and checked the split is still awaiting shares.
+ */
+export async function markSharePaid(tx: Tx, shareId: string, now: Date, paymentIntentId: string | null = null) {
+  const share = await tx.paymentShare.update({
+    where: { id: shareId },
+    data: { status: "PAID", paidAt: now, ...(paymentIntentId ? { paymentIntentId } : {}) },
+    include: { split: { include: { order: { include: { hold: { include: { seats: true } }, user: true } } } } },
+  });
+  const order = share.split.order;
+  const pending = await tx.paymentShare.count({ where: { splitId: share.splitId, status: "PENDING" } });
+  if (pending > 0) return { complete: false, orderId: order.id };
+  await tx.order.update({ where: { id: order.id }, data: { status: "PAID" } });
+  await issueTickets(tx, order.id, order.organisationId, order.hold!.seats.map((s) => s.id), order.user.name, now);
+  await tx.hold.update({ where: { id: order.holdId! }, data: { status: "CONVERTED" } });
+  return { complete: true, orderId: order.id };
 }
 
 /** Releases seats of a split that ran out of time. Paid shares become REFUND_DUE. */
 export async function expireSplit(splitId: string, now = new Date()): Promise<boolean> {
+  const expired = await releaseSplit(splitId, now);
+  if (expired) {
+    // Card payments for a split that fell through go straight back; test-mode ones wait for the organiser.
+    const { closeSplitPayments } = await import("./share-payments");
+    await closeSplitPayments(splitId);
+  }
+  return expired;
+}
+
+async function releaseSplit(splitId: string, now: Date): Promise<boolean> {
   return db().$transaction(async (tx) => {
     const split = await tx.splitPayment.findUnique({ where: { id: splitId }, include: { order: true } });
     if (!split || split.expiresAt > now || split.order.status !== "AWAITING_SHARES") return false;

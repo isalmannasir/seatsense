@@ -39,6 +39,7 @@ export function SplitLive({ splitId, status, expiresAt, pending }: { splitId: st
     );
   }
 
+  if (!pending.length) return <p className="mt-4 text-center text-[14px] text-muted">Everyone else has paid. Pay your share to get the tickets.</p>;
   const left = Math.max(0, Math.ceil((Date.parse(expiresAt) - now) / 1000));
   const who = pending[0];
   const names = pending.map((p) => p.name.split(" ")[0]);
