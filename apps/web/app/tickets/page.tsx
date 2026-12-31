@@ -54,12 +54,18 @@ export default async function TicketsPage() {
                 <p className="text-[16px] font-semibold">{o.event.title}</p>
                 <p className="text-[13.5px] text-muted">{fmtDay(o.event.startsAt)} · {o.event.venue.name}</p>
               </div>
-              <span className="shrink-0 rounded-full bg-red-500/15 px-2.5 py-1 text-[12.5px] font-semibold text-red-300">Cancelled</span>
+              <span className="shrink-0 rounded-full bg-red-500/15 px-2.5 py-1 text-[12.5px] font-semibold text-red-300">{o.event.status === "CANCELLED" ? "Cancelled" : "Refund"}</span>
             </div>
             <p className="mt-3 text-[14px] text-muted">
-              {o.status === "REFUNDED" ? `Refunded ${fmtMoney(o.total)} to your card.` : `Refund due: ${fmtMoney(o.total)}. The organiser cancelled this event, so these tickets no longer work.`}
+              {o.event.status === "CANCELLED"
+                ? o.status === "REFUNDED"
+                  ? `The organiser cancelled this event. ${fmtMoney(o.total)} has been refunded.`
+                  : `The organiser cancelled this event, so these tickets no longer work. Refund due: ${fmtMoney(o.total)}.`
+                : o.status === "REFUNDED"
+                  ? `Your payment arrived after the seats were released, so no tickets were issued. ${fmtMoney(o.total)} has been refunded.`
+                  : `Your payment arrived after the seats were released, so no tickets were issued. Refund due: ${fmtMoney(o.total)}.`}
             </p>
-            {o.event.cancelReason && <p className="mt-1 text-[13.5px] text-dim">&ldquo;{o.event.cancelReason}&rdquo;</p>}
+            {o.event.status === "CANCELLED" && o.event.cancelReason && <p className="mt-1 text-[13.5px] text-dim">&ldquo;{o.event.cancelReason}&rdquo;</p>}
           </div>
         ))}
       </div>

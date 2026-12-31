@@ -73,7 +73,7 @@ export class StripeStandIn {
     if (req.method === "POST" && url.pathname === "/v1/refunds") {
       const again = idem ? this.refunds.find((r) => r.idempotencyKey === idem) : undefined;
       if (again) return json(200, { ...again, object: "refund", status: "succeeded" });
-      const r = { id: newId("re"), payment_intent: form.get("payment_intent") ?? "", metadata: { orderId: form.get("metadata[orderId]") ?? "" }, idempotencyKey: idem };
+      const r = { id: newId("re"), payment_intent: form.get("payment_intent") ?? "", metadata: Object.fromEntries([...form].filter(([k]) => k.startsWith("metadata[")).map(([k, v]) => [k.slice(9, -1), v])), idempotencyKey: idem };
       this.refunds.push(r);
       return json(200, { ...r, object: "refund", status: "succeeded" });
     }

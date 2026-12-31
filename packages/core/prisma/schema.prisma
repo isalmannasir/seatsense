@@ -47,6 +47,7 @@ enum ShareStatus {
   PAID
   /// Paid, but the split ran out of time: the payment must be refunded.
   REFUND_DUE
+  REFUNDED
 }
 
 model Organisation {
@@ -304,22 +305,26 @@ model SplitPayment {
 }
 
 model PaymentShare {
-  id             String       @id @default(cuid())
-  organisationId String
-  splitId        String
-  name           String
-  phone          String?
-  seatLabel      String
-  amount         Int
-  token          String       @unique
-  isOwner        Boolean      @default(false)
-  status         ShareStatus  @default(PENDING)
-  paidAt         DateTime?
-  nudgedAt       DateTime?
-  position       Int
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-  split          SplitPayment @relation(fields: [splitId], references: [id], onDelete: Cascade)
+  id                String       @id @default(cuid())
+  organisationId    String
+  splitId           String
+  name              String
+  phone             String?
+  seatLabel         String
+  amount            Int
+  token             String       @unique
+  isOwner           Boolean      @default(false)
+  status            ShareStatus  @default(PENDING)
+  paidAt            DateTime?
+  nudgedAt          DateTime?
+  refundedAt        DateTime?
+  /// Stripe Checkout Session and PaymentIntent when the share is paid by card.
+  checkoutSessionId String?      @unique
+  paymentIntentId   String?
+  position          Int
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  split             SplitPayment @relation(fields: [splitId], references: [id], onDelete: Cascade)
 }
 
 /// Outbound messages (WhatsApp nudges, ticket sends). A sender drains PENDING rows.
