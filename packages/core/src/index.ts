@@ -21,3 +21,4 @@ export * from "./refunds";
 export * from "./share-payments";
 export * from "./my-data";
 export * from "./organisations";
+export * from "./team";

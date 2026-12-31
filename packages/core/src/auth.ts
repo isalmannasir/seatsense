@@ -62,8 +62,10 @@ export type Viewer = {
   name: string;
   email: string;
   phone: string | null;
-  /** Organisations this user can manage as an organiser. */
+  /** Organisations this user works for as an organiser (admin or staff). */
   organisationIds: string[];
+  /** The ones where they're an admin: team, editing, cancelling, refunds and new events. */
+  adminOrgIds: string[];
 };
 
 export async function viewerFromToken(token: string | undefined): Promise<Viewer | null> {
@@ -74,7 +76,7 @@ export async function viewerFromToken(token: string | undefined): Promise<Viewer
   });
   if (!session || session.expiresAt < new Date()) return null;
   const u = session.user;
-  return { userId: u.id, name: u.name, email: u.email, phone: u.phone, organisationIds: u.memberships.map((m) => m.organisationId) };
+  return { userId: u.id, name: u.name, email: u.email, phone: u.phone, organisationIds: u.memberships.map((m) => m.organisationId), adminOrgIds: u.memberships.filter((m) => m.role === "ADMIN").map((m) => m.organisationId) };
 }
 
 export async function signOut(token: string): Promise<void> {

@@ -22,7 +22,7 @@ export default async function SalesPage({ params }: { params: Promise<{ id: stri
   const viewer = await requireOrganiser(`/organiser/events/${id}/sales`);
   const d = await salesDashboard(id, viewer.organisationIds);
   if (!d) notFound();
-  const due = await refundsDue(id, viewer.organisationIds);
+  const due = await refundsDue(id, viewer.adminOrgIds);
 
   const stats = [
     { label: "Tickets sold", value: `${d.sold.toLocaleString("en-US")} / ${d.capacity.toLocaleString("en-US")}`, icon: Ticket },
@@ -62,7 +62,7 @@ export default async function SalesPage({ params }: { params: Promise<{ id: stri
             Cancelled{d.event.cancelReason ? `: ${d.event.cancelReason}` : "."} Sales are stopped and paid orders are marked for refund.
           </div>
         )}
-        {(d.event.status === "CANCELLED" || due.length > 0) && <RefundsPanel eventId={id} due={due} />}
+        {viewer.adminOrgIds.length > 0 && (d.event.status === "CANCELLED" || due.length > 0) && <RefundsPanel eventId={id} due={due} />}
 
         <div className="mt-6 grid gap-[19px] sm:grid-cols-2 lg:grid-cols-4">
           {stats.map((s) => (

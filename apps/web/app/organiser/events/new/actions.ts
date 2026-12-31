@@ -2,13 +2,13 @@
 
 import { redirect } from "next/navigation";
 import { createEvent, createVenue, InvalidInputError, type NewEvent, type VenueLayout } from "@seatsense/core";
-import { requireOrganiser } from "@/lib/organiser";
+import { requireAdmin } from "@/lib/organiser";
 
 export type NewEventForm = Omit<NewEvent, "venueId"> & { venueId: string | null; newVenue?: { name: string; layout: VenueLayout } };
 
 export async function createEventAction(form: NewEventForm): Promise<{ error: string }> {
-  const viewer = await requireOrganiser("/organiser/events/new");
-  const orgId = viewer.organisationIds[0]!;
+  const viewer = await requireAdmin("/organiser/events/new");
+  const orgId = viewer.adminOrgIds[0]!;
   let id: string;
   try {
     let venueId = form.venueId;

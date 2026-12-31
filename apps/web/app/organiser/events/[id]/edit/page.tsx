@@ -1,15 +1,15 @@
 import { notFound } from "next/navigation";
 import { CATEGORIES, eventForEdit, fmtDay, localInputs } from "@seatsense/core";
 import { OrganiserNav } from "@/components/nav";
-import { requireOrganiser } from "@/lib/organiser";
+import { requireAdmin } from "@/lib/organiser";
 import { EditForm } from "./edit-form";
 
 export const dynamic = "force-dynamic";
 
 export default async function EditEventPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const viewer = await requireOrganiser(`/organiser/events/${id}/edit`);
-  const data = await eventForEdit(id, viewer.organisationIds);
+  const viewer = await requireAdmin(`/organiser/events/${id}/edit`);
+  const data = await eventForEdit(id, viewer.adminOrgIds);
   if (!data) notFound();
   const { event, sold, paidOrders } = data;
   const { date, time } = localInputs(event.startsAt);

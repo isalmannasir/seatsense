@@ -4,14 +4,14 @@ import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cancelEvent, db, emailConnected, InvalidInputError, sendEventNotices, updateEvent, type EventEdit } from "@seatsense/core";
-import { requireOrganiser } from "@/lib/organiser";
+import { requireAdmin } from "@/lib/organiser";
 
 export type EditState = { error?: string; saved?: string };
 
 /** The organisation that owns this event, if the viewer belongs to it. */
 async function ownerOrg(eventId: string) {
-  const viewer = await requireOrganiser(`/organiser/events/${eventId}/edit`);
-  const event = await db().event.findFirst({ where: { id: eventId, organisationId: { in: viewer.organisationIds } }, select: { organisationId: true } });
+  const viewer = await requireAdmin(`/organiser/events/${eventId}/edit`);
+  const event = await db().event.findFirst({ where: { id: eventId, organisationId: { in: viewer.adminOrgIds } }, select: { organisationId: true } });
   return event?.organisationId ?? null;
 }
 

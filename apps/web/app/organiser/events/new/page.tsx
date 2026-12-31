@@ -1,14 +1,14 @@
 import { CATEGORIES, db } from "@seatsense/core";
 import { OrganiserNav } from "@/components/nav";
-import { requireOrganiser } from "@/lib/organiser";
+import { requireAdmin } from "@/lib/organiser";
 import { EventForm, type VenueOption } from "./event-form";
 
 export const dynamic = "force-dynamic";
 
 export default async function NewEventPage() {
-  const viewer = await requireOrganiser("/organiser/events/new");
+  const viewer = await requireAdmin("/organiser/events/new");
   const venues = await db().venue.findMany({
-    where: { organisationId: { in: viewer.organisationIds } },
+    where: { organisationId: viewer.adminOrgIds[0]! },
     include: { sections: { orderBy: { position: "asc" }, include: { seats: { select: { rowIndex: true } } } } },
     orderBy: { name: "asc" },
   });
