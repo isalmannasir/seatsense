@@ -7,7 +7,7 @@ import { payFullAction, splitAction, type CheckoutState } from "./actions";
 
 type Seat = { id: string; label: string; price: number };
 
-export function CheckoutForms({ holdId, expiresAt, total, seats }: { holdId: string; expiresAt: string; total: number; seats: Seat[] }) {
+export function CheckoutForms({ holdId, expiresAt, total, seats, live }: { holdId: string; expiresAt: string; total: number; seats: Seat[]; live: boolean }) {
   const [now, setNow] = useState(() => Date.now());
   const [mode, setMode] = useState<"full" | "split">("full");
   const [payError, setPayError] = useState<string | null>(null);
@@ -31,12 +31,16 @@ export function CheckoutForms({ holdId, expiresAt, total, seats }: { holdId: str
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Choice active={mode === "full"} onClick={() => setMode("full")} icon={CreditCard} title="Pay for everyone" sub={`${fmtMoney(total)} now`} />
-        <Choice active={mode === "split"} onClick={() => setMode("split")} disabled={seats.length < 2} icon={Users} title="Split the bill" sub={seats.length < 2 ? "Needs 2+ seats" : "Everyone pays their share"} />
+        <Choice active={mode === "split"} onClick={() => setMode("split")} disabled={seats.length < 2 || live} icon={Users} title="Split the bill" sub={live ? "Coming soon with card payments" : seats.length < 2 ? "Needs 2+ seats" : "Everyone pays their share"} />
       </div>
 
       {mode === "full" ? (
         <div className="panel p-6">
-          <p className="text-[14px] text-muted">Test mode: payments go through the sandbox gateway until a live payment account is connected. No card is charged.</p>
+          <p className="text-[14px] text-muted">
+            {live
+              ? "You'll pay on Stripe's secure page. Your seats stay held while you pay."
+              : "Test mode: payments go through the sandbox gateway until a live payment account is connected. No card is charged."}
+          </p>
           {payError && <p className="mt-3 rounded-xl bg-red-500/10 px-3 py-2 text-[14px] text-red-300">{payError}</p>}
           <button
             disabled={paying || left === 0}
@@ -44,7 +48,7 @@ export function CheckoutForms({ holdId, expiresAt, total, seats }: { holdId: str
             className="btn-grad mt-5 h-[54px] w-full rounded-full text-[17px] font-semibold disabled:opacity-60"
             data-testid="pay-full"
           >
-            {paying ? "Paying…" : `Pay ${fmtMoney(total)}`}
+            {paying ? (live ? "Opening Stripe…" : "Paying…") : live ? `Pay ${fmtMoney(total)} by card` : `Pay ${fmtMoney(total)}`}
           </button>
         </div>
       ) : (

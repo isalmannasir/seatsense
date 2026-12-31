@@ -37,9 +37,9 @@ export class HoldExpiredError extends Error {
   }
 }
 
-type Tx = Parameters<Parameters<ReturnType<typeof db>["$transaction"]>[0]>[0];
+export type Tx = Parameters<Parameters<ReturnType<typeof db>["$transaction"]>[0]>[0];
 
-async function liveHold(tx: Tx, holdId: string, userId: string, now: Date) {
+export async function liveHold(tx: Tx, holdId: string, userId: string, now: Date) {
   const hold = await tx.hold.findFirst({
     where: { id: holdId, userId, status: "ACTIVE" },
     include: { seats: { include: { tier: true, seat: true } }, user: true },
@@ -52,7 +52,7 @@ async function liveHold(tx: Tx, holdId: string, userId: string, now: Date) {
   return hold;
 }
 
-async function issueTickets(tx: Tx, orderId: string, organisationId: string, seatIds: string[], holderName: string, now: Date) {
+export async function issueTickets(tx: Tx, orderId: string, organisationId: string, seatIds: string[], holderName: string, now: Date) {
   await tx.eventSeat.updateMany({ where: { id: { in: seatIds } }, data: { status: "SOLD", soldAt: now, heldUntil: null } });
   await tx.ticket.createMany({ data: seatIds.map((id) => ({ organisationId, orderId, eventSeatId: id, holderName, code: newCode() })) });
 }

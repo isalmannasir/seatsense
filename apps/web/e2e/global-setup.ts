@@ -1,5 +1,6 @@
 import { execSync } from "node:child_process";
 import { createServer } from "node:http";
+import { StripeStandIn } from "../../../packages/core/src/testing/stripe-stand-in";
 
 /** Port of a stand-in for Resend's API: it keeps the emails the app sends, and GET /last returns the newest and GET /all every one. */
 export const MAIL_PORT = 3199;
@@ -21,5 +22,10 @@ export default async function globalSetup() {
     res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(body));
   });
   await new Promise<void>((ok) => server.listen(MAIL_PORT, "127.0.0.1", ok));
-  return () => new Promise<void>((ok) => server.close(() => ok()));
+  // Stand-in Stripe for the "cards" project: its pay page sends a signed webhook to the card-payments server.
+  const stripe = await new StripeStandIn({ webhookUrl: "http://127.0.0.1:3101/api/stripe/webhook", webhookSecret: "whsec_e2e" }).start(3198);
+  return async () => {
+    await stripe.stop();
+    await new Promise<void>((ok) => server.close(() => ok()));
+  };
 }

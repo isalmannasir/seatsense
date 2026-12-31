@@ -27,6 +27,8 @@ enum HoldStatus {
 }
 
 enum OrderStatus {
+  /// Sent to Stripe Checkout; seats stay held until Stripe says paid or the session expires.
+  AWAITING_PAYMENT
   PAID
   AWAITING_SHARES
   CANCELLED
@@ -58,13 +60,13 @@ model Organisation {
 }
 
 model User {
-  id           String       @id @default(cuid())
-  email        String       @unique
+  id           String          @id @default(cuid())
+  email        String          @unique
   name         String
   phone        String?
   passwordHash String
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
   memberships  Membership[]
   sessions     Session[]
   holds        Hold[]
@@ -168,10 +170,10 @@ model Exit {
 }
 
 model Event {
-  id             String       @id @default(cuid())
+  id             String        @id @default(cuid())
   organisationId String
   venueId        String
-  slug           String       @unique
+  slug           String        @unique
   title          String
   category       String
   tags           String[]
@@ -181,13 +183,13 @@ model Event {
   gate           String
   cover          String
   onSaleAt       DateTime
-  status         EventStatus  @default(ON_SALE)
+  status         EventStatus   @default(ON_SALE)
   cancelledAt    DateTime?
   cancelReason   String?
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
-  venue          Venue        @relation(fields: [venueId], references: [id])
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  organisation   Organisation  @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  venue          Venue         @relation(fields: [venueId], references: [id])
   tiers          PriceTier[]
   seats          EventSeat[]
   holds          Hold[]
@@ -250,27 +252,30 @@ model Hold {
 }
 
 model Order {
-  id             String        @id @default(cuid())
-  organisationId String
-  eventId        String
-  userId         String
-  holdId         String?       @unique
-  status         OrderStatus
-  subtotal       Int
-  fee            Int
-  discount       Int
-  total          Int
-  groupSize      Int
-  refundedAt     DateTime?
+  id                String        @id @default(cuid())
+  organisationId    String
+  eventId           String
+  userId            String
+  holdId            String?       @unique
+  status            OrderStatus
+  subtotal          Int
+  fee               Int
+  discount          Int
+  total             Int
+  groupSize         Int
+  refundedAt        DateTime?
   /// Set when the receipt email is claimed for sending, so a retry never sends two.
-  receiptSentAt  DateTime?
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
-  event          Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  hold           Hold?         @relation(fields: [holdId], references: [id])
-  tickets        Ticket[]
-  split          SplitPayment?
+  receiptSentAt     DateTime?
+  /// Stripe Checkout Session and PaymentIntent, when paid by card (null in test mode).
+  checkoutSessionId String?       @unique
+  paymentIntentId   String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  event             Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hold              Hold?         @relation(fields: [holdId], references: [id])
+  tickets           Ticket[]
+  split             SplitPayment?
 }
 
 model Ticket {
@@ -319,17 +324,17 @@ model PaymentShare {
 
 /// Outbound messages (WhatsApp nudges, ticket sends). A sender drains PENDING rows.
 model Outbox {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   organisationId String
   channel        String
   to             String
   body           String
   /// PENDING, SENDING, SENT or FAILED
-  status         String   @default("PENDING")
+  status         String    @default("PENDING")
   error          String?
   sentAt         DateTime?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   @@index([channel, status, createdAt])
 }
@@ -353,4 +358,11 @@ model RateLimit {
   key     String   @id
   count   Int
   resetAt DateTime
+}
+
+/// Stripe webhook events already handled, so a redelivery is ignored.
+model StripeEvent {
+  id        String   @id
+  type      String
+  createdAt DateTime @default(now())
 }

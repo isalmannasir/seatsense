@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { fmtDay, fmtMoney, fmtTime, holdSummary } from "@seatsense/core";
+import { fmtDay, fmtMoney, fmtTime, holdSummary, paymentsLive } from "@seatsense/core";
 import { Cover } from "@/components/cover";
 import { FanNav } from "@/components/nav";
 import { requireViewer } from "@/lib/session";
@@ -24,7 +24,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ holdI
           <h1 className="text-[28px] font-bold tracking-[-0.02em]">Checkout</h1>
           <p className="mt-1 text-[15px] text-muted">Pay for everyone now, or split the bill and let friends pay their own seat.</p>
           {hold.live ? (
-            <CheckoutForms holdId={hold.id} expiresAt={hold.expiresAt.toISOString()} total={hold.price.total} seats={hold.seats} />
+            <CheckoutForms live={paymentsLive()} holdId={hold.id} expiresAt={hold.expiresAt.toISOString()} total={hold.price.total} seats={hold.seats} />
           ) : (
             <div className="panel mt-6 p-6">
               <p className="text-[16px] font-semibold">Your hold ran out</p>
