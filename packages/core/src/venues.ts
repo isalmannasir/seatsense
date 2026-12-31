@@ -34,13 +34,13 @@ export function checkLayout(layout: VenueLayout) {
 }
 
 /** Seats are numbered left to right across the hall, skipping one number at each aisle (as on the design). */
-export async function createVenue(organisationId: string, input: { name: string; city: string; layout: VenueLayout; exits?: ExitSpec[] }) {
+export async function createVenue(organisationId: string, input: { name: string; city: string; address?: string; layout: VenueLayout; exits?: ExitSpec[] }) {
   const name = input.name.trim();
   if (!name || name.length > 80) fail("Give the venue a name.");
   checkLayout(input.layout);
   const exits = input.exits ?? backExits(input.layout);
   return db().$transaction(async (tx) => {
-    const v = await tx.venue.create({ data: { organisationId, name, city: input.city.trim().slice(0, 60), rowDepthM: 2, seatWidthM: 1 } });
+    const v = await tx.venue.create({ data: { organisationId, name, city: input.city.trim().slice(0, 60), address: input.address?.trim().slice(0, 160) || null, rowDepthM: 2, seatWidthM: 1 } });
     let column = 0;
     for (const [i, s] of input.layout.sections.entries()) {
       const sec = await tx.section.create({ data: { organisationId, venueId: v.id, name: s.name.trim(), position: i } });

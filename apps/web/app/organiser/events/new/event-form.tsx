@@ -44,7 +44,7 @@ function rowRanges(tiers: Tier[], total: number) {
 
 export function EventForm({ venues, categories }: { venues: VenueOption[]; categories: string[] }) {
   const [venueId, setVenueId] = useState(venues[0]?.id ?? NEW);
-  const [newVenue, setNewVenue] = useState({ name: "", rows: 10, left: 5, center: 10, right: 5 });
+  const [newVenue, setNewVenue] = useState({ name: "", address: "", rows: 10, left: 5, center: 10, right: 5 });
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState(categories[0]!);
   const [cover, setCover] = useState<string>("mic");
@@ -82,7 +82,7 @@ export function EventForm({ venues, categories }: { venues: VenueOption[]; categ
         doorsMinutesBefore: Number(form.get("doors") ?? 60),
         gate: String(form.get("gate") ?? ""),
         venueId: venueId === NEW ? null : venueId,
-        newVenue: venueId === NEW ? { name: newVenue.name, layout } : undefined,
+        newVenue: venueId === NEW ? { name: newVenue.name, address: newVenue.address, layout } : undefined,
         tiers: tiers.map((t, i) => ({ name: t.name, price: Math.round(parseFloat(t.price || "0") * 100), ...ranges[i]! })),
       });
       if (res?.error) setError(res.error);
@@ -144,6 +144,9 @@ export function EventForm({ venues, categories }: { venues: VenueOption[]; categ
             <div className="grid gap-4">
               <Label text="Venue name">
                 <input required value={newVenue.name} onChange={(e) => setNewVenue({ ...newVenue, name: e.target.value })} placeholder="Harbor Hall" className={field} maxLength={80} />
+              </Label>
+              <Label text="Street address (helps fans and Google find it)">
+                <input value={newVenue.address} onChange={(e) => setNewVenue({ ...newVenue, address: e.target.value })} placeholder="120 Harbor St, New York, NY 10004" className={field} maxLength={160} />
               </Label>
               <div className="grid gap-4 sm:grid-cols-4">
                 <Label text="Rows"><Stepper label="rows" value={newVenue.rows} min={1} max={40} set={(rows) => setNewVenue({ ...newVenue, rows })} /></Label>

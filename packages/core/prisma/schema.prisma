@@ -190,6 +190,8 @@ model Venue {
   organisationId String
   name           String
   city           String
+  /// Street address and ZIP, e.g. "120 Harbor St, New York, NY 10004". Shown to fans and to Google.
+  address        String?
   // Metres from the stage edge to row A, and seat pitch, used to explain picks.
   rowDepthM      Float        @default(1.0)
   seatWidthM     Float        @default(0.6)
