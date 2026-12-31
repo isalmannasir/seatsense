@@ -128,6 +128,9 @@ export async function payShare(token: string, now = new Date()) {
     if (share.status === "PAID") return { share, complete: split.order.status === "PAID" };
     if (split.expiresAt <= now || split.order.status !== "AWAITING_SHARES") throw new HoldExpiredError();
     await tx.$queryRaw`SELECT id FROM "SplitPayment" WHERE id = ${split.id} FOR UPDATE`;
+    // Lock the order too, so an event cancelled at this moment can't take money for released seats.
+    const [locked] = await tx.$queryRaw<{ status: string }[]>`SELECT status::text FROM "Order" WHERE id = ${split.orderId} FOR UPDATE`;
+    if (locked?.status !== "AWAITING_SHARES") throw new HoldExpiredError();
     await tx.paymentShare.update({ where: { id: share.id }, data: { status: "PAID", paidAt: now } });
     const pending = await tx.paymentShare.count({ where: { splitId: split.id, status: "PENDING" } });
     if (pending > 0) return { share, complete: false };

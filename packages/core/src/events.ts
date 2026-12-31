@@ -16,7 +16,7 @@ export type EventCard = {
 
 async function catalogue(now: Date, category?: string) {
   const events = await db().event.findMany({
-    where: { startsAt: { gt: now }, ...(category ? { category } : {}) },
+    where: { startsAt: { gt: now }, status: "ON_SALE", ...(category ? { category } : {}) },
     include: { venue: true, tiers: true, seats: { select: { status: true, heldUntil: true, seat: { select: { row: true, number: true, section: { select: { position: true } } } } } } },
     orderBy: { startsAt: "asc" },
   });

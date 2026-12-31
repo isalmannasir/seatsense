@@ -72,7 +72,7 @@ export async function salesDashboard(eventId: string, organisationIds: string[],
   }
 
   return {
-    event: { id: event.id, title: event.title, startsAt: event.startsAt, venue: `${event.venue.name}, ${event.venue.city}` },
+    event: { id: event.id, title: event.title, startsAt: event.startsAt, venue: `${event.venue.name}, ${event.venue.city}`, status: event.status, cancelReason: event.cancelReason },
     sold, capacity, revenue,
     groupShare: ticketsInOrders ? groupTickets / ticketsInOrders : 0,
     daysToShow, cumulative, byTier, topSearches, suggestion,

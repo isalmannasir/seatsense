@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eventBySlug, fmtDay, fmtTime, matchScore, maxTogether, parseQuery, pickBest, recordSearch, seatMap } from "@seatsense/core";
 import { FanNav } from "@/components/nav";
@@ -17,6 +18,23 @@ export default async function EventPage({
   const sp = await searchParams;
   const [event, viewer] = await Promise.all([eventBySlug(slug), currentViewer()]);
   if (!event) notFound();
+  if (event.status === "CANCELLED") {
+    return (
+      <div className="min-h-dvh">
+        <FanNav viewer={viewer} />
+        <main className="mx-auto max-w-[720px] px-6 py-16 text-center">
+          <p className="text-[14.5px] text-muted">{fmtDay(event.startsAt)} · {event.venue.name}, {event.venue.city}</p>
+          <h1 className="mt-2 text-[40px] font-bold tracking-[-0.035em]">{event.title}</h1>
+          <div role="status" className="mt-6 rounded-[24px] border border-red-500/30 bg-red-500/10 px-6 py-5 text-[16px]" data-testid="event-cancelled">
+            <p className="font-semibold">This event is cancelled.</p>
+            {event.cancelReason && <p className="mt-1 text-muted">&ldquo;{event.cancelReason}&rdquo;</p>}
+            <p className="mt-2 text-[14.5px] text-muted">If you bought tickets, your order is marked for a full refund. You&rsquo;ll find it under Tickets.</p>
+          </div>
+          <Link href="/discover" className="btn-grad mt-8 inline-flex h-12 items-center rounded-full px-6 text-[16px] font-semibold">Find other events</Link>
+        </main>
+      </div>
+    );
+  }
 
   const map = await seatMap(event.id, viewer?.userId);
   const q = (sp.q ?? "").trim().slice(0, 300);

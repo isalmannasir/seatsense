@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { fmtClock, fmtDay, myTickets } from "@seatsense/core";
+import { fmtClock, fmtDay, fmtMoney, myTickets } from "@seatsense/core";
 import { MobileShell } from "@/components/mobile-shell";
 import { TicketCard } from "@/components/ticket-card";
 import { baseUrl } from "@/lib/base-url";
@@ -12,8 +12,9 @@ export default async function TicketsPage() {
   const viewer = await requireViewer("/tickets");
   const [orders, base] = await Promise.all([myTickets(viewer.userId), baseUrl()]);
   const first = viewer.name.split(" ")[0];
+  const refunds = orders.filter((o) => o.status !== "PAID");
   const cards = await Promise.all(
-    orders.map(async (o) => ({
+    orders.filter((o) => o.status === "PAID").map(async (o) => ({
       key: o.orderId,
       title: o.event.title,
       venue: `${o.event.venue.name}, ${o.event.venue.city}`,
@@ -37,7 +38,7 @@ export default async function TicketsPage() {
         {cards.length > 0 && <span className="rounded-full bg-[#3d0a26] px-3 py-1 text-[14px] font-semibold text-[#f472b6]">{cards.length} upcoming</span>}
       </div>
       <div className="mt-5 space-y-6">
-        {cards.length === 0 ? (
+        {cards.length === 0 && refunds.length === 0 ? (
           <div className="panel p-6 text-center">
             <p className="text-[16px] font-semibold">No tickets yet</p>
             <p className="mt-1 text-[14px] text-muted">Describe the night you want and we&rsquo;ll find the seats.</p>
@@ -46,6 +47,21 @@ export default async function TicketsPage() {
         ) : (
           cards.map(({ key, ...c }) => <TicketCard key={key} {...c} />)
         )}
+        {refunds.map((o) => (
+          <div key={o.orderId} className="panel p-5" data-testid="refund-order">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[16px] font-semibold">{o.event.title}</p>
+                <p className="text-[13.5px] text-muted">{fmtDay(o.event.startsAt)} · {o.event.venue.name}</p>
+              </div>
+              <span className="shrink-0 rounded-full bg-red-500/15 px-2.5 py-1 text-[12.5px] font-semibold text-red-300">Cancelled</span>
+            </div>
+            <p className="mt-3 text-[14px] text-muted">
+              {o.status === "REFUNDED" ? `Refunded ${fmtMoney(o.total)} to your card.` : `Refund due: ${fmtMoney(o.total)}. The organiser cancelled this event, so these tickets no longer work.`}
+            </p>
+            {o.event.cancelReason && <p className="mt-1 text-[13.5px] text-dim">&ldquo;{o.event.cancelReason}&rdquo;</p>}
+          </div>
+        ))}
       </div>
     </MobileShell>
   );

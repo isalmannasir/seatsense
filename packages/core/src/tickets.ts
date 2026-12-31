@@ -3,7 +3,7 @@ import { db } from "./db";
 /** A fan's tickets, grouped by order, soonest event first. */
 export async function myTickets(userId: string, now = new Date()) {
   const orders = await db().order.findMany({
-    where: { userId, status: "PAID", event: { startsAt: { gt: new Date(now.getTime() - 6 * 3600e3) } } },
+    where: { userId, status: { in: ["PAID", "REFUND_DUE", "REFUNDED"] }, event: { startsAt: { gt: new Date(now.getTime() - 6 * 3600e3) } } },
     include: {
       event: { include: { venue: true } },
       tickets: { include: { eventSeat: { include: { seat: true, tier: true } } } },
@@ -17,6 +17,8 @@ export async function myTickets(userId: string, now = new Date()) {
     const adjacent = rows.length === 1 && nums.every((n, i) => i === 0 || n === nums[i - 1]! + 1);
     return {
       orderId: o.id,
+      status: o.status,
+      total: o.total,
       event: o.event,
       tier: o.tickets[0]?.eventSeat.tier.name ?? "",
       row: rows.join(", "),

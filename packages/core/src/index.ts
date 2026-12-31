@@ -14,3 +14,5 @@ export * from "./checkin";
 export * from "./venues";
 export * from "./email";
 export * from "./account";
+export * from "./event-admin";
+export * from "./notices";

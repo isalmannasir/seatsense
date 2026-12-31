@@ -58,6 +58,12 @@ export async function seatMap(eventId: string, userId?: string, now = new Date()
   };
 }
 
+export class EventNotOnSaleError extends Error {
+  constructor() {
+    super("This event is cancelled, so tickets aren't on sale.");
+  }
+}
+
 export class SeatsTakenError extends Error {
   constructor() {
     super("Some of those seats were just taken. Pick again.");
@@ -73,7 +79,8 @@ export async function holdSeats(input: { userId: string; eventId: string; eventS
   if (ids.length < 1 || ids.length > 10) throw new Error("Pick between 1 and 10 seats");
   const now = input.now ?? new Date();
   const expiresAt = new Date(now.getTime() + (input.minutes ?? HOLD_MINUTES) * 6e4);
-  const event = await db().event.findUniqueOrThrow({ where: { id: input.eventId }, select: { organisationId: true } });
+  const event = await db().event.findUniqueOrThrow({ where: { id: input.eventId }, select: { organisationId: true, status: true } });
+  if (event.status !== "ON_SALE") throw new EventNotOnSaleError();
 
   return db().$transaction(async (tx) => {
     const previous = await tx.hold.findMany({ where: { userId: input.userId, eventId: input.eventId, status: "ACTIVE" }, select: { id: true } });
