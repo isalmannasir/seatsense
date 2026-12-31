@@ -1,0 +1,22 @@
+import { AuthForm } from "@/components/auth-form";
+import { AuthShell } from "@/components/auth-shell";
+import { safeNext } from "@/lib/session";
+import { signInAction } from "../auth-actions";
+
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const next = safeNext((await searchParams).next);
+  return (
+    <AuthShell title="Welcome back" sub="Sign in to hold seats and see your tickets.">
+      <AuthForm
+        action={signInAction}
+        next={next}
+        submit="Sign in"
+        fields={[
+          { name: "email", label: "Email", type: "email", autoComplete: "email" },
+          { name: "password", label: "Password", type: "password", autoComplete: "current-password" },
+        ]}
+        alt={{ text: "New to SeatSense?", href: "/signup", label: "Create an account" }}
+      />
+    </AuthShell>
+  );
+}
