@@ -29,7 +29,7 @@ export function verifyQrPayload(payload: string): string | null {
   return a.length === b.length && timingSafeEqual(a, b) ? code : null;
 }
 
-const newCode = () => randomBytes(10).toString("base64url").replace(/[-_]/g, "x").toUpperCase();
+export const newCode = () => randomBytes(10).toString("base64url").replace(/[-_]/g, "x").toUpperCase();
 
 /** Test-mode payments record money that never moved, so they're refused once card payments are on. */
 function assertTestMode() {

@@ -46,7 +46,9 @@ export class CannotCloseAccountError extends Error {}
 /** Why this account can't be closed right now, or null if it can. */
 export async function closeBlocker(userId: string, now = new Date()): Promise<string | null> {
   const [upcoming, inFlight, owed, soleAdmin] = await Promise.all([
-    db().order.count({ where: { userId, status: "PAID", event: { startsAt: { gt: now }, status: "ON_SALE" } } }),
+    db().order.count({
+      where: { OR: [{ userId }, { tickets: { some: { holderUserId: userId } } }], status: "PAID", event: { startsAt: { gt: now }, status: "ON_SALE" } },
+    }),
     db().order.count({ where: { userId, status: { in: ["AWAITING_PAYMENT", "AWAITING_SHARES"] } } }),
     db().order.count({ where: { userId, OR: [{ status: "REFUND_DUE" }, { split: { shares: { some: { status: "REFUND_DUE" } } } }] } }),
     db().membership.findMany({ where: { userId, role: "ADMIN" }, select: { organisationId: true } }).then(async (ms) => {
