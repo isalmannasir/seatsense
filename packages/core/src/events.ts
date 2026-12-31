@@ -16,7 +16,7 @@ export type EventCard = {
 
 async function catalogue(now: Date, category?: string) {
   const events = await db().event.findMany({
-    where: { startsAt: { gt: now }, status: "ON_SALE", ...(category ? { category } : {}) },
+    where: { startsAt: { gt: now }, status: "ON_SALE", organisation: { approvedAt: { not: null } }, ...(category ? { category } : {}) },
     include: { venue: true, tiers: true, seats: { select: { status: true, heldUntil: true, seat: { select: { row: true, number: true, section: { select: { position: true } } } } } } },
     orderBy: { startsAt: "asc" },
   });
@@ -83,5 +83,5 @@ export async function recordSearch(input: { query: string; filters: Filters; eve
 }
 
 export async function eventBySlug(slug: string) {
-  return db().event.findUnique({ where: { slug }, include: { venue: true, tiers: { orderBy: { position: "asc" } } } });
+  return db().event.findUnique({ where: { slug }, include: { venue: true, tiers: { orderBy: { position: "asc" } }, organisation: { select: { approvedAt: true } } } });
 }

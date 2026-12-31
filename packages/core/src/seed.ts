@@ -33,7 +33,7 @@ export async function seedDemo(now = new Date()) {
     `TRUNCATE "PasswordReset","RateLimit","Outbox","SearchQuery","PaymentShare","SplitPayment","Ticket","Order","EventSeat","Hold","PriceTier","Event","Exit","Seat","Section","Venue","Session","Membership","User","Organisation" CASCADE`,
   );
   const passwordHash = await hashPassword(DEMO_PASSWORD);
-  const org = await d.organisation.create({ data: { name: "Nexl Live Events" } });
+  const org = await d.organisation.create({ data: { name: "Nexl Live Events", approvedAt: now } });
   const organiser = await d.user.create({ data: { ...DEMO_ORGANISER, passwordHash } });
   await d.membership.create({ data: { organisationId: org.id, userId: organiser.id, role: "ADMIN" } });
   const fan = await d.user.create({ data: { ...DEMO_FAN, passwordHash } });

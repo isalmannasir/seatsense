@@ -21,8 +21,10 @@ export default async function AccountPage() {
         </div>
         <div className="mt-4 grid gap-3">
           <Link href="/tickets" className="panel px-6 py-4 text-[15px] font-semibold hover:border-line-2">Your tickets</Link>
-          {viewer.organisationIds.length > 0 && (
+          {viewer.organisationIds.length > 0 ? (
             <Link href="/organiser" className="panel px-6 py-4 text-[15px] font-semibold hover:border-line-2">Organiser dashboard</Link>
+          ) : (
+            <Link href="/organiser/start" className="panel px-6 py-4 text-[15px] font-semibold hover:border-line-2">Sell tickets on SeatSense</Link>
           )}
           <form action={signOutAction}>
             <button className="panel w-full px-6 py-4 text-left text-[15px] font-semibold text-muted hover:text-white">Sign out</button>

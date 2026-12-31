@@ -165,7 +165,7 @@ export function Landing({ events, city }: { events: EventCard[]; city: string })
                 <p className="text-[14px] font-semibold uppercase tracking-[0.14em] text-[#f472b6]">For organisers</p>
                 <h2 className="lp-h2 mt-3 max-w-[16ch]">See what fans want <span className="text-grad">before the show.</span></h2>
               </div>
-              <Cta href={`mailto:${EMAIL}?subject=${encodeURIComponent("Selling tickets on SeatSense")}`} ghost>List your events</Cta>
+              <Cta href="/organiser/start" ghost>List your events</Cta>
             </div>
             <ul className="mt-12 grid gap-8 md:grid-cols-2 lg:grid-cols-4">
               <Point icon={CalendarPlus} title="Put an event on sale">Set up your hall, its price blocks and the date. Every seat goes on sale when you publish.</Point>

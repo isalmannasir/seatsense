@@ -11,10 +11,12 @@ test("organiser sees sales, blocks, fan searches and a suggestion", async ({ pag
   await expect(page.getByText(/Gold is selling slower than other blocks/)).toBeVisible();
 });
 
-test("fans can't open the organiser dashboard", async ({ page }) => {
+test("fans can't open the organiser dashboard; they're offered organiser sign-up instead", async ({ page }) => {
   await signIn(page, "zara@seatsense.demo");
   await page.goto("/organiser");
-  await expect(page).toHaveURL("http://127.0.0.1:3100/discover");
+  await expect(page).toHaveURL("http://127.0.0.1:3100/organiser/start");
+  await page.goto("/organiser/events/anything/sales");
+  await expect(page.getByRole("heading", { name: "Sell tickets on SeatSense" })).toBeVisible();
 });
 
 test("gate staff let a ticket in once and stop the copy", async ({ page, browser }) => {
