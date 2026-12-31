@@ -73,7 +73,7 @@ export function OrganiserNav({ active, viewer, eventId }: { active: string; view
     { key: "sales", label: "Sales", href: `${q}/sales` },
     { key: "seating", label: "Seating", href: `${q}/seating` },
     ...(eventId ? [{ key: "check-in", label: "Check-in", href: `${q}/check-in` }] : []),
-    ...(eventId && viewer.adminOrgIds.length ? [{ key: "edit", label: "Edit", href: `${q}/edit` }] : []),
+    ...(eventId && viewer.adminOrgIds.length ? [{ key: "promos", label: "Promo codes", href: `${q}/promos` }, { key: "edit", label: "Edit", href: `${q}/edit` }] : []),
     { key: "payouts", label: "Payouts", href: "/organiser/payouts" },
     { key: "team", label: "Team", href: "/organiser/team" },
   ];

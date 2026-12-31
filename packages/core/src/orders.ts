@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { db } from "./db";
-import { priceFor } from "./seats";
+import { chargeFor, priceWithPromo } from "./promos";
 import { autoRemindersOn } from "./notify";
 import { fmtMoney } from "./time";
 import { e164, smsLink } from "./phone";
@@ -71,11 +71,11 @@ export async function checkoutFull(input: { holdId: string; userId: string; now?
   const now = input.now ?? new Date();
   return db().$transaction(async (tx) => {
     const hold = await liveHold(tx, input.holdId, input.userId, now);
-    const price = priceFor(hold.seats.map((s) => s.tier.price));
+    const { subtotal, fee, discount, total, promoCodeId } = await chargeFor(tx, hold, now);
     const order = await tx.order.create({
       data: {
         organisationId: hold.organisationId, eventId: hold.eventId, userId: input.userId, holdId: hold.id,
-        status: "PAID", groupSize: hold.seats.length, ...price,
+        status: "PAID", groupSize: hold.seats.length, subtotal, fee, discount, total, promoCodeId,
       },
     });
     await issueTickets(tx, order.id, hold.organisationId, hold.seats.map((s) => s.id), hold.user.name, now);
@@ -214,7 +214,7 @@ export async function nudgeShare(shareId: string, userId: string, baseUrl: strin
 export async function holdSummary(holdId: string, userId: string, now = new Date()) {
   const hold = await db().hold.findFirst({
     where: { id: holdId, userId },
-    include: { event: { include: { venue: true } }, seats: { include: { seat: true, tier: true } }, order: { include: { split: true } } },
+    include: { event: { include: { venue: true } }, seats: { include: { seat: true, tier: true } }, order: { include: { split: true } }, promoCode: true },
   });
   if (!hold) return null;
   const seats = [...hold.seats].sort((a, b) => a.seat.rowIndex - b.seat.rowIndex || a.seat.number - b.seat.number);
@@ -225,7 +225,8 @@ export async function holdSummary(holdId: string, userId: string, now = new Date
     expiresAt: hold.expiresAt,
     event: hold.event,
     seats: seats.map((s) => ({ id: s.id, label: `${s.seat.row}${s.seat.number}`, row: s.seat.row, number: s.seat.number, tier: s.tier.name, price: s.tier.price })),
-    price: priceFor(seats.map((s) => s.tier.price)),
+    price: priceWithPromo(seats.map((s) => s.tier.price), hold.promoCode?.active ? hold.promoCode : null),
+    promoCode: hold.promoCode?.code ?? null,
     orderId: hold.order?.id ?? null,
     splitId: hold.order?.split?.id ?? null,
   };

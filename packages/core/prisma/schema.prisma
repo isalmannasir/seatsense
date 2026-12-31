@@ -98,6 +98,26 @@ model TicketTransfer {
   @@index([fromUserId])
 }
 
+/// A discount code an organiser makes for one event. Either percentOff (1-100) or amountOff (cents).
+model PromoCode {
+  id             String    @id @default(cuid())
+  organisationId String
+  eventId        String
+  code           String
+  percentOff     Int?
+  amountOff      Int?
+  /// How many paid (or paying) orders may use it; null = no limit.
+  maxUses        Int?
+  expiresAt      DateTime?
+  active         Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  event          Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  holds          Hold[]
+  orders         Order[]
+
+  @@unique([eventId, code])
+}
+
 /// An emailed link to join an organiser's team. Only the SHA-256 of the token is stored.
 model Invite {
   id             String       @id @default(cuid())
@@ -224,6 +244,7 @@ model Event {
   cover          String
   onSaleAt       DateTime
   status         EventStatus   @default(ON_SALE)
+  promoCodes     PromoCode[]
   cancelledAt    DateTime?
   cancelReason   String?
   createdAt      DateTime      @default(now())
@@ -283,6 +304,9 @@ model Hold {
   userId         String
   status         HoldStatus  @default(ACTIVE)
   expiresAt      DateTime
+  /// A promo code the fan applied at checkout.
+  promoCodeId    String?
+  promoCode      PromoCode?  @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
   event          Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
@@ -302,6 +326,8 @@ model Order {
   fee               Int
   discount          Int
   total             Int
+  promoCodeId       String?
+  promoCode         PromoCode?    @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
   groupSize         Int
   refundedAt        DateTime?
   /// Set when the receipt email is claimed for sending, so a retry never sends two.

@@ -13,7 +13,8 @@ import { appUrl } from "./email";
 import { HoldExpiredError, issueTickets, liveHold } from "./orders";
 import { autoRefund } from "./refunds";
 import { fulfilShare } from "./share-payments";
-import { HOLD_MINUTES, priceFor } from "./seatlogic";
+import { chargeFor } from "./promos";
+import { HOLD_MINUTES } from "./seatlogic";
 
 export const paymentsLive = () => Boolean(process.env["STRIPE_SECRET_KEY"]);
 
@@ -58,11 +59,11 @@ export async function startCardCheckout(input: { holdId: string; userId: string;
     if (event.status !== "ON_SALE") throw new HoldExpiredError();
     // A checkout the fan backed out of frees the hold for a new attempt.
     await tx.order.updateMany({ where: { holdId: hold.id, status: "CANCELLED" }, data: { holdId: null } });
-    const price = priceFor(hold.seats.map((s) => s.tier.price));
+    const price = await chargeFor(tx, hold, now);
     const order = await tx.order.create({
       data: {
         organisationId: hold.organisationId, eventId: hold.eventId, userId: input.userId, holdId: hold.id, status: "AWAITING_PAYMENT",
-        subtotal: price.subtotal, fee: price.fee, discount: price.discount, total: price.total, groupSize: hold.seats.length,
+        subtotal: price.subtotal, fee: price.fee, discount: price.discount, total: price.total, groupSize: hold.seats.length, promoCodeId: price.promoCodeId,
       },
     });
     await tx.hold.update({ where: { id: hold.id }, data: { expiresAt: holdUntil } });

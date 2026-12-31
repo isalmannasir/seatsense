@@ -4,6 +4,7 @@ import { Cover } from "@/components/cover";
 import { FanNav } from "@/components/nav";
 import { requireViewer } from "@/lib/session";
 import { CheckoutForms } from "./forms";
+import { PromoField } from "./promo";
 
 export const dynamic = "force-dynamic";
 
@@ -48,13 +49,19 @@ export default async function CheckoutPage({ params }: { params: Promise<{ holdI
               <dd className="font-semibold">{fmtMoney(hold.price.subtotal)}</dd>
             </div>
             <div className="flex justify-between"><dt className="text-muted">Booking fee</dt><dd>{fmtMoney(hold.price.fee)}</dd></div>
-            {hold.price.discount > 0 && <div className="flex justify-between"><dt className="text-muted">Group discount</dt><dd>-{fmtMoney(hold.price.discount)}</dd></div>}
+            {hold.price.discount > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-muted">{hold.price.promoOff ? `Code ${hold.promoCode}` : "Group discount"}</dt>
+                <dd data-testid="discount">-{fmtMoney(hold.price.discount)}</dd>
+              </div>
+            )}
           </dl>
+          {hold.live && <PromoField holdId={hold.id} applied={hold.price.promoOff ? hold.promoCode : null} />}
           <div className="mt-[18px] flex items-center justify-between border-t border-line pt-[18px]">
             <span className="text-[17px] font-semibold">Total</span>
             <span className="text-[30px] font-bold tracking-[-0.02em]">{fmtMoney(hold.price.total)}</span>
           </div>
-          <p className="mt-3 text-[13px] text-dim">Split payments are face value per seat: no booking fee, no group discount.</p>
+          <p className="mt-3 text-[13px] text-dim">Split payments are face value per seat: no booking fee, no discounts or codes.</p>
         </aside>
       </main>
     </div>
