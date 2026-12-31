@@ -21,7 +21,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
 }
 
 const DUMMY_HASH = `scrypt$${Buffer.alloc(16).toString("base64")}$${Buffer.alloc(64).toString("base64")}`;
-const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
 /** Fans sign up with name, email and phone (phone is used for WhatsApp ticket and split messages). */
 export async function signUp(input: { email: string; name: string; phone?: string; password: string }) {

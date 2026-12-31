@@ -6,6 +6,11 @@ const PORT = 3100;
 const env = {
   DATABASE_URL: process.env["DATABASE_URL"] ?? "postgresql://ss:ss@localhost:5432/seatsense",
   PORT: String(PORT),
+  PUBLIC_BASE_URL: `http://127.0.0.1:${PORT}`,
+  // Password reset emails go to the stand-in mail server started in global-setup.ts.
+  RESEND_API_KEY: "re_test",
+  EMAIL_DOMAIN: "mail.test",
+  RESEND_API_URL: "http://127.0.0.1:3199",
 };
 
 export default defineConfig({

@@ -61,6 +61,19 @@ model User {
   sessions     Session[]
   holds        Hold[]
   orders       Order[]
+  resets       PasswordReset[]
+}
+
+/// A one-time "choose a new password" link. Only the SHA-256 of the token is stored.
+model PasswordReset {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Membership {

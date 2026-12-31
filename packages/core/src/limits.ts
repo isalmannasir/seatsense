@@ -20,6 +20,8 @@ export const LIMITS = {
   signInPerEmail: [10, 15 * 60],
   signInPerIp: [30, 15 * 60],
   signUpPerIp: [5, 60 * 60],
+  forgotPerIp: [10, 60 * 60],
+  forgotPerEmail: [3, 60 * 60],
   aiSearchPerIp: [20, 60 * 60], // past this, search still works with the rule parser
   checkInPerOrg: [600, 60],
 } as const satisfies Record<string, readonly [number, number]>;
