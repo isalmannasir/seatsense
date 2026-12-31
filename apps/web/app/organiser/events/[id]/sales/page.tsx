@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarDays, Megaphone, Banknote, Sparkles, Tag, Ticket, Users } from "lucide-react";
-import { fmtDay, salesDashboard } from "@seatsense/core";
+import { fmtDay, refundsDue, salesDashboard } from "@seatsense/core";
 import { OrganiserNav } from "@/components/nav";
 import { BLOCK_COLORS, requireOrganiser } from "@/lib/organiser";
+import { RefundsPanel } from "./refunds";
 import { SalesActions } from "./sales-actions";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,7 @@ export default async function SalesPage({ params }: { params: Promise<{ id: stri
   const viewer = await requireOrganiser(`/organiser/events/${id}/sales`);
   const d = await salesDashboard(id, viewer.organisationIds);
   if (!d) notFound();
+  const due = await refundsDue(id, viewer.organisationIds);
 
   const stats = [
     { label: "Tickets sold", value: `${d.sold.toLocaleString("en-US")} / ${d.capacity.toLocaleString("en-US")}`, icon: Ticket },
@@ -60,6 +62,7 @@ export default async function SalesPage({ params }: { params: Promise<{ id: stri
             Cancelled{d.event.cancelReason ? `: ${d.event.cancelReason}` : "."} Sales are stopped and paid orders are marked for refund.
           </div>
         )}
+        {(d.event.status === "CANCELLED" || due.length > 0) && <RefundsPanel eventId={id} due={due} />}
 
         <div className="mt-6 grid gap-[19px] sm:grid-cols-2 lg:grid-cols-4">
           {stats.map((s) => (

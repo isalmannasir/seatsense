@@ -47,4 +47,13 @@ test("fan gets a receipt; organiser moves the gate, fans are told; then cancels 
   await expect(page.getByTestId("refund-order")).toContainText("Refund due:");
   await page.goto("/events/comedy-open-mic");
   await expect(page.getByTestId("event-cancelled")).toContainText("This event is cancelled.");
+
+  // The organiser refunds everyone from the sales page, and the fan sees it.
+  const panel = org.getByTestId("refunds-panel");
+  await expect(panel.getByTestId("refund-row").first()).toBeVisible();
+  await panel.getByTestId("refund-all").click();
+  await expect(panel.getByRole("status")).toContainText("done.");
+  await expect(panel).toContainText("Everyone has been refunded.");
+  await page.goto("/tickets");
+  await expect(page.getByTestId("refund-order").first()).toContainText("has been refunded.");
 });

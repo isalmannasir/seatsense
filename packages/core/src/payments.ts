@@ -11,6 +11,7 @@ import Stripe from "stripe";
 import { db } from "./db";
 import { appUrl } from "./email";
 import { HoldExpiredError, issueTickets, liveHold } from "./orders";
+import { autoRefund } from "./refunds";
 import { HOLD_MINUTES, priceFor } from "./seatlogic";
 
 export const paymentsLive = () => Boolean(process.env["STRIPE_SECRET_KEY"]);
@@ -105,9 +106,16 @@ export type FulfilResult = "paid" | "already-paid" | "refund-due" | "ignored";
 
 /**
  * Stripe says the order is paid. Issues the tickets once. If the order was cancelled meanwhile
- * (the event was called off), the money is marked for refund instead.
+ * (the event was called off, or the seats were released), no tickets are issued and the payment is
+ * refunded to the card straight away.
  */
 export async function fulfilOrder(orderId: string, paymentIntentId: string | null, now = new Date()): Promise<FulfilResult> {
+  const r = await settleOrder(orderId, paymentIntentId, now);
+  if (r === "refund-due") await autoRefund("order", orderId);
+  return r;
+}
+
+async function settleOrder(orderId: string, paymentIntentId: string | null, now: Date): Promise<FulfilResult> {
   return db().$transaction(async (tx) => {
     const [row] = await tx.$queryRaw<{ status: string }[]>`SELECT status::text FROM "Order" WHERE id = ${orderId} FOR UPDATE`;
     if (!row) return "ignored";

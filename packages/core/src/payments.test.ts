@@ -105,13 +105,14 @@ describe("card checkout through Stripe", () => {
     expect((await startCardCheckout({ holdId: h.id, userId: fanId })).url).toContain("/pay/"); // and it works again
   }, 20_000);
 
-  it("marks a payment that lands after the event was cancelled for refund", async () => {
+  it("refunds a payment that lands after the event was cancelled, straight back to the card", async () => {
     const h = await hold(2);
     const { orderId } = await startCardCheckout({ holdId: h.id, userId: fanId });
     await cancelEvent(orgId, eventId, "Storm warning.", NOW());
     const paid = await stand.pay((await db().order.findUniqueOrThrow({ where: { id: orderId } })).checkoutSessionId!, { webhook: false });
     expect(await deliver("checkout.session.completed", paid)).toBe("refund-due");
     const o = await db().order.findUniqueOrThrow({ where: { id: orderId } });
-    expect(o).toMatchObject({ status: "REFUND_DUE", paymentIntentId: paid.payment_intent });
+    expect(o).toMatchObject({ status: "REFUNDED", paymentIntentId: paid.payment_intent });
+    expect(stand.refunds.find((r) => r.payment_intent === paid.payment_intent)).toMatchObject({ metadata: { orderId }, idempotencyKey: `refund-order-${orderId}` });
   });
 });
