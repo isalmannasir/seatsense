@@ -4,6 +4,8 @@ const config: NextConfig = {
   transpilePackages: ["@seatsense/core"],
   serverExternalPackages: ["pg"],
   poweredByHeader: false,
+  // Pass images read at request time by the Apple Wallet route (SS-23).
+  outputFileTracingIncludes: { "/api/wallet/apple/[code]": ["./wallet/**"] },
   // Market settings, read by shared formatting code on both server and client.
   env: {
     APP_TIMEZONE: process.env["APP_TIMEZONE"] || "America/New_York",

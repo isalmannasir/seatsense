@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { fmtClock, fmtDay, fmtMoney, myTickets, pendingTransfers } from "@seatsense/core";
+import { appleWalletOn, fmtClock, fmtDay, fmtMoney, googleWalletOn, myTickets, pendingTransfers } from "@seatsense/core";
 import { MobileShell } from "@/components/mobile-shell";
 import { TicketCard } from "@/components/ticket-card";
 import { baseUrl } from "@/lib/base-url";
@@ -29,6 +29,7 @@ export default async function TicketsPage() {
       holderLine: `${o.tickets.length} ticket${o.tickets.length > 1 ? "s" : ""} · ${first}${o.tickets.length > 1 ? ` + ${o.tickets.length - 1}` : ""}`,
       codes: await Promise.all(o.tickets.map(async (t) => ({ code: t.code, seat: t.seat, svg: await qrSvg(t.code) }))),
       shareBase: base,
+      wallet: { apple: appleWalletOn(), google: googleWalletOn() },
       transfer: o.event.startsAt > new Date() && o.event.status === "ON_SALE" ? o.tickets.map((t) => ({ id: t.id, seat: t.seat, pending: sending.get(t.id) ?? null })) : [],
     })),
   );

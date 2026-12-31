@@ -17,6 +17,8 @@ export type TicketCardProps = {
   holderLine: string;
   codes: { code: string; seat: string; svg: string }[];
   shareBase: string;
+  /** Which wallets are connected (SS-23). */
+  wallet: { apple: boolean; google: boolean };
 };
 
 function Field({ label, value }: { label: string; value: string }) {
@@ -32,7 +34,9 @@ function Field({ label, value }: { label: string; value: string }) {
 export function TicketCard(p: TicketCardProps) {
   const [i, setI] = useState(0);
   const [note, setNote] = useState<string | null>(null);
+  const [walletOpen, setWalletOpen] = useState(false);
   const cur = p.codes[i]!;
+  const wallets = [p.wallet.apple && { name: "Apple Wallet", href: `/api/wallet/apple/${cur.code}` }, p.wallet.google && { name: "Google Wallet", href: `/api/wallet/google/${cur.code}` }].filter((w): w is { name: string; href: string } => Boolean(w));
 
   async function share() {
     const text = `Your SeatSense tickets for ${p.title}\n${p.codes.map((c) => `${c.seat}: ${p.shareBase}/t/${c.code}`).join("\n")}`;
@@ -93,13 +97,30 @@ export function TicketCard(p: TicketCardProps) {
         <button onClick={share} className="flex h-[46px] items-center justify-center gap-2 rounded-full border border-line-2 bg-panel-2 text-[15px] font-semibold">
           <Share2 className="size-[18px]" strokeWidth={1.75} /> Send to friends
         </button>
-        <button
-          onClick={() => setNote("Wallet passes switch on once the Apple and Google Wallet accounts are connected. Your QR code works at the gate today.")}
-          className="flex h-[46px] items-center justify-center gap-2 rounded-full border border-line-2 bg-panel-2 text-[15px] font-semibold"
-        >
-          <WalletCards className="size-[18px]" strokeWidth={1.75} /> Add to Wallet
-        </button>
+        {wallets.length === 1 ? (
+          <a href={wallets[0]!.href} className="flex h-[46px] items-center justify-center gap-2 rounded-full border border-line-2 bg-panel-2 text-[15px] font-semibold">
+            <WalletCards className="size-[18px]" strokeWidth={1.75} /> Add to Wallet
+          </a>
+        ) : (
+          <button
+            onClick={() => (wallets.length ? setWalletOpen((o) => !o) : setNote("Wallet passes switch on once the Apple and Google Wallet accounts are connected. Your QR code works at the gate today."))}
+            aria-expanded={wallets.length ? walletOpen : undefined}
+            className="flex h-[46px] items-center justify-center gap-2 rounded-full border border-line-2 bg-panel-2 text-[15px] font-semibold"
+          >
+            <WalletCards className="size-[18px]" strokeWidth={1.75} /> Add to Wallet
+          </button>
+        )}
       </div>
+      {walletOpen && wallets.length > 1 && (
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          {wallets.map((w) => (
+            <a key={w.name} href={w.href} className="flex h-[42px] items-center justify-center rounded-full bg-white text-[14px] font-semibold text-[#0f0b17]">
+              {w.name}
+            </a>
+          ))}
+        </div>
+      )}
+      {wallets.length > 0 && p.codes.length > 1 && <p className="mt-2 text-center text-[12px] text-dim">Adds the pass for seat {cur.seat}. Pick another seat above for its pass.</p>}
       {note && <p className="mt-3 text-center text-[12.5px] text-muted">{note}</p>}
     </div>
   );

@@ -1,4 +1,31 @@
+import { execSync } from "node:child_process";
+import { generateKeyPairSync } from "node:crypto";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
+
+// Throwaway wallet credentials so both wallet buttons can be tested (SS-23): a self-signed
+// certificate stands in for Apple's, and a fresh RSA key for the Google service account.
+function walletEnv() {
+  const dir = mkdtempSync(path.join(tmpdir(), "ss-wallet-"));
+  const cert = (name: string) => {
+    execSync(`openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=${name}" -keyout ${dir}/${name}.key -out ${dir}/${name}.pem`, { stdio: "ignore" });
+    return { cert: readFileSync(`${dir}/${name}.pem`, "utf8"), key: readFileSync(`${dir}/${name}.key`, "utf8") };
+  };
+  const pass = cert("pass"), wwdr = cert("wwdr");
+  const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const sa = { client_email: "wallet@seatsense-e2e.iam.gserviceaccount.com", private_key: privateKey.export({ type: "pkcs8", format: "pem" }) };
+  return {
+    APPLE_PASS_TYPE_ID: "pass.test.seatsense",
+    APPLE_TEAM_ID: "TEAM123456",
+    APPLE_PASS_CERT: Buffer.from(pass.cert).toString("base64"),
+    APPLE_PASS_KEY: Buffer.from(pass.key).toString("base64"),
+    APPLE_WWDR_CERT: Buffer.from(wwdr.cert).toString("base64"),
+    GOOGLE_WALLET_ISSUER_ID: "3388000000099999999",
+    GOOGLE_WALLET_SERVICE_ACCOUNT: Buffer.from(JSON.stringify(sa)).toString("base64"),
+  };
+}
 
 // End-to-end tests: the production build against a real Postgres seeded with demo data.
 // No AI_SERVICE_URL is set, so search uses the rule parser and every run is free and repeatable.
@@ -12,6 +39,8 @@ const env = {
   EMAIL_DOMAIN: "mail.test",
   PLATFORM_ADMIN_EMAILS: "organiser@seatsense.demo",
   RESEND_API_URL: "http://127.0.0.1:3199",
+  // Made once and passed to worker processes through the environment, so every process agrees.
+  ...(JSON.parse((process.env["SS_WALLET_ENV"] ??= JSON.stringify(walletEnv()))) as Record<string, string>),
 };
 
 // A second server with card payments switched on, talking to the stand-in Stripe from global-setup.ts.

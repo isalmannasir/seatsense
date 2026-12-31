@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { fmtClock, fmtDay, ticketByCode } from "@seatsense/core";
+import { appleWalletOn, fmtClock, fmtDay, googleWalletOn, ticketByCode } from "@seatsense/core";
 import { MobileShell } from "@/components/mobile-shell";
 import { TicketCard } from "@/components/ticket-card";
 import { baseUrl } from "@/lib/base-url";
@@ -31,6 +31,7 @@ export default async function SharedTicketPage({ params }: { params: Promise<{ c
         holderLine={`1 ticket · from ${t.holderName.split(" ")[0]}`}
         codes={[{ code: t.code, seat, svg: await qrSvg(t.code) }]}
         shareBase={base}
+        wallet={{ apple: appleWalletOn(), google: googleWalletOn() }}
       />
     </MobileShell>
   );
