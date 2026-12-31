@@ -24,3 +24,4 @@ export * from "./organisations";
 export * from "./team";
 export * from "./transfers";
 export * from "./promos";
+export * from "./waitlist";

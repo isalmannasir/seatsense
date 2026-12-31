@@ -4,6 +4,7 @@ import { PASSWORD } from "./helpers";
 test("forgot password: the emailed link sets a new password once", async ({ page, request }) => {
   await page.goto("/signin");
   await page.getByRole("link", { name: "Forgot password?" }).click();
+  await page.waitForLoadState("networkidle"); // let the form hydrate first, or React resets what we typed
   await page.getByLabel("Email").fill("usman@seatsense.demo");
   await page.getByRole("button", { name: "Send link" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();

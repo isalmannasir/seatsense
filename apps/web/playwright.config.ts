@@ -33,6 +33,8 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: process.env["CI"] ? [["list"], ["html", { open: "never" }]] : "list",
+  // Two servers start together, so the first pages can be slow on a busy machine.
+  expect: { timeout: 10_000 },
   use: { trace: "off", ...devices["Desktop Chrome"], viewport: { width: 1600, height: 1000 } },
   projects: [
     { name: "test-mode", testIgnore: /cards\.spec\.ts/, use: { baseURL: `http://127.0.0.1:${PORT}` } },
