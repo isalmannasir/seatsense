@@ -12,6 +12,7 @@ import { db } from "./db";
 import { appUrl } from "./email";
 import { HoldExpiredError, issueTickets, liveHold } from "./orders";
 import { autoRefund } from "./refunds";
+import { fulfilShare } from "./share-payments";
 import { HOLD_MINUTES, priceFor } from "./seatlogic";
 
 export const paymentsLive = () => Boolean(process.env["STRIPE_SECRET_KEY"]);
@@ -202,6 +203,8 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<string> {
       case "checkout.session.completed":
       case "checkout.session.async_payment_succeeded": {
         const s = event.data.object;
+        const shareId = s.metadata?.["shareId"];
+        if (shareId) return s.payment_status === "paid" ? `share-${(await fulfilShare(shareId, intentOf(s))).result}` : "not-paid-yet";
         const orderId = s.metadata?.["orderId"] ?? s.client_reference_id;
         if (!orderId || s.payment_status !== "paid") return "not-paid-yet";
         return await fulfilOrder(orderId, intentOf(s));
@@ -209,6 +212,7 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<string> {
       case "checkout.session.expired":
       case "checkout.session.async_payment_failed": {
         const s = event.data.object;
+        if (s.metadata?.["shareId"]) return "ignored"; // the share stays pending; its link opens a new Stripe page
         const orderId = s.metadata?.["orderId"] ?? s.client_reference_id;
         return orderId && (await expireCheckout(orderId)) ? "closed" : "ignored";
       }

@@ -9,7 +9,6 @@ test("fan pays by card on Stripe, can go back once, and gets tickets and a recei
   await page.getByTestId("hold-button").click();
   await expect(page.getByRole("heading", { name: "Checkout" })).toBeVisible();
   await expect(page.getByText("You'll pay on Stripe's secure page.")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Split the bill/ })).toBeDisabled();
   const total = (await page.getByTestId("pay-full").textContent())!.match(/\$[\d,.]+/)![0];
 
   // Go to Stripe, change your mind, come back with the seats still yours.
@@ -30,4 +29,31 @@ test("fan pays by card on Stripe, can go back once, and gets tickets and a recei
       return mails.find((m) => m.to[0] === "bilal@seatsense.demo" && m.subject.startsWith("Your tickets for"))?.text;
     })
     .toContain(`Total paid: ${total}`);
+});
+
+test("a group splits the bill by card: the booker and a friend each pay on Stripe", async ({ page, browser }) => {
+  await signIn(page, "bilal@seatsense.demo", "/events/hawks-vs-comets-city-derby?group=2");
+  await waitForHold(page);
+  await page.getByTestId("hold-button").click();
+  await page.getByRole("button", { name: /Split the bill/ }).click();
+  await page.locator("input[name=name]").nth(0).fill("Sana Mir");
+  await page.getByTestId("start-split").click();
+
+  // The booker pays their own share on Stripe first, then lands on the split page.
+  await page.getByTestId("stripe-pay").click();
+  await expect(page.getByRole("heading", { name: "Split with friends" })).toBeVisible();
+  await expect(page.getByTestId("share").first()).toContainText("Paid");
+  await expect(page.getByTestId("share").nth(1)).toContainText("Pending");
+
+  const [link] = await page.evaluate(async () => [...new Set((await (await fetch(location.href)).text()).match(/\/pay\/[A-Za-z0-9_-]{20,}/g) ?? [])]);
+  const friend = await browser.newPage();
+  await friend.goto(link!);
+  await expect(friend.getByText("You'll pay on Stripe's secure page.", { exact: false })).toBeVisible();
+  await friend.getByTestId("pay-share").click();
+  await friend.getByTestId("stripe-pay").click();
+  await expect(friend.getByRole("status")).toContainText("Paid");
+  await friend.close();
+
+  await page.reload();
+  await expect(page.getByText("Everyone has paid. Your tickets are ready.")).toBeVisible();
 });

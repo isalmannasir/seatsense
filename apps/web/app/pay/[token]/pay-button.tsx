@@ -3,9 +3,9 @@
 import { useEffect, useState, useTransition } from "react";
 import { CheckCircle2, Timer } from "lucide-react";
 import { fmtMoney } from "@seatsense/core/pure";
-import { payShareAction } from "./actions";
+import { payShareAction, payShareByCardAction } from "./actions";
 
-export function PayButton({ token, amount, status, expired, expiresAt }: { token: string; amount: number; status: string; expired: boolean; expiresAt: string }) {
+export function PayButton({ token, amount, status, expired, expiresAt, live }: { token: string; amount: number; status: string; expired: boolean; expiresAt: string; live: boolean }) {
   const [done, setDone] = useState(status === "PAID");
   const [error, setError] = useState<string | null>(expired && status !== "PAID" ? "Time ran out on this split, so the seats went back on sale." : null);
   const [busy, start] = useTransition();
@@ -34,7 +34,7 @@ export function PayButton({ token, amount, status, expired, expiresAt }: { token
         disabled={busy || !!error}
         onClick={() =>
           start(async () => {
-            const r = await payShareAction(token);
+            const r = live ? await payShareByCardAction(token) : await payShareAction(token);
             if (r.ok) setDone(true);
             else setError(r.error ?? "Payment failed");
           })
@@ -42,9 +42,11 @@ export function PayButton({ token, amount, status, expired, expiresAt }: { token
         className="btn-grad mt-5 h-[58px] w-full rounded-full text-[17px] font-semibold disabled:opacity-50"
         data-testid="pay-share"
       >
-        {busy ? "Paying…" : `Pay ${fmtMoney(amount)}`}
+        {busy ? (live ? "Opening Stripe…" : "Paying…") : live ? `Pay ${fmtMoney(amount)} by card` : `Pay ${fmtMoney(amount)}`}
       </button>
-      <p className="mt-3 text-center text-[12.5px] text-dim">Test mode: no card is charged until a live payment account is connected.</p>
+      <p className="mt-3 text-center text-[12.5px] text-dim">
+        {live ? "You'll pay on Stripe's secure page. If the group doesn't finish in time, your payment goes straight back to your card." : "Test mode: no card is charged until a live payment account is connected."}
+      </p>
     </>
   );
 }

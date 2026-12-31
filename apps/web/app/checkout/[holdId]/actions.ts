@@ -2,7 +2,7 @@
 
 import { after } from "next/server";
 import { redirect } from "next/navigation";
-import { checkoutFull, checkoutSplit, HoldExpiredError, paymentsLive, PaymentsUnavailableError, sendReceipt, startCardCheckout } from "@seatsense/core";
+import { checkoutFull, checkoutSplit, db, HoldExpiredError, paymentsLive, PaymentsUnavailableError, sendReceipt, startCardCheckout, startShareCheckout } from "@seatsense/core";
 import { requireViewer } from "@/lib/session";
 
 export type CheckoutState = { error?: string };
@@ -26,18 +26,25 @@ export async function payFullAction(holdId: string): Promise<CheckoutState> {
 
 export async function splitAction(holdId: string, _: CheckoutState, form: FormData): Promise<CheckoutState> {
   const viewer = await requireViewer(`/checkout/${holdId}`);
-  if (paymentsLive()) return { error: "Splitting the bill by card isn't switched on yet. Pay for everyone, or ask friends to pay you back." };
   const names = form.getAll("name").map(String);
   const phones = form.getAll("phone").map(String);
   if (names.some((n) => !n.trim())) return { error: "Add a name for every friend" };
   let splitId: string;
+  let stripeUrl: string | null = null;
   try {
-    const { split } = await checkoutSplit({ holdId, userId: viewer.userId, friends: names.map((name, i) => ({ name, phone: phones[i] })) });
+    const live = paymentsLive();
+    const { split } = await checkoutSplit({ holdId, userId: viewer.userId, friends: names.map((name, i) => ({ name, phone: phones[i] })), ownerPaysByCard: live });
     splitId = split.id;
+    if (live) {
+      // The booker pays their own share on Stripe first. If Stripe is down, the split page has a button to try again.
+      const mine = await db().paymentShare.findFirstOrThrow({ where: { splitId, isOwner: true } });
+      const r = await startShareCheckout(mine.token).catch(() => null);
+      if (r && "url" in r) stripeUrl = r.url;
+    }
   } catch (e) {
     if (e instanceof HoldExpiredError) return { error: e.message };
     if (e instanceof Error && e.message.startsWith("Add ")) return { error: e.message };
     throw e;
   }
-  redirect(`/split/${splitId}`);
+  redirect(stripeUrl ?? `/split/${splitId}`);
 }
