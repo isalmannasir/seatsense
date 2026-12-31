@@ -46,6 +46,12 @@ export function parseLocal(date: string, time: string): Date | null {
   return local(out).getUTCDate() === day ? out : null; // rejects 31 Feb
 }
 
+/** The launch-city wall-clock date and time of d, as form values: { date: "2027-01-16", time: "20:00" }. */
+export function localInputs(d: Date): { date: string; time: string } {
+  const iso = local(d).toISOString();
+  return { date: iso.slice(0, 10), time: iso.slice(11, 16) };
+}
+
 /** Local midnight of the day containing d, as a real instant. */
 export function startOfLocalDay(d: Date): Date {
   const l = local(d);

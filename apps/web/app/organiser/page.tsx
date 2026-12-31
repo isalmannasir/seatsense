@@ -32,7 +32,10 @@ export default async function OrganiserEvents() {
             return (
               <Link key={e.id} href={`/organiser/events/${e.id}/sales`} className="grid grid-cols-[1fr_auto] items-center gap-6 border-b border-line px-6 py-5 last:border-0 hover:bg-white/[0.02] md:grid-cols-[1fr_260px_120px]">
                 <div>
-                  <p className="text-[17px] font-semibold">{e.title}</p>
+                  <p className="flex items-center gap-2 text-[17px] font-semibold">
+                    {e.title}
+                    {e.status === "CANCELLED" && <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[12px] font-semibold text-red-300">Cancelled</span>}
+                  </p>
                   <p className="text-[14px] text-muted">{fmtDay(e.startsAt)} · {fmtTime(e.startsAt)} · {e.venue.name}, {e.venue.city}</p>
                 </div>
                 <div className="hidden h-2 overflow-hidden rounded-full bg-line md:block">

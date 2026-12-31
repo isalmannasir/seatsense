@@ -55,6 +55,12 @@ export default async function SalesPage({ params }: { params: Promise<{ id: stri
           </div>
         </div>
 
+        {d.event.status === "CANCELLED" && (
+          <div role="status" className="mt-5 rounded-2xl border border-red-500/30 bg-red-500/10 px-5 py-4 text-[15px]" data-testid="cancelled-banner">
+            Cancelled{d.event.cancelReason ? `: ${d.event.cancelReason}` : "."} Sales are stopped and paid orders are marked for refund.
+          </div>
+        )}
+
         <div className="mt-6 grid gap-[19px] sm:grid-cols-2 lg:grid-cols-4">
           {stats.map((s) => (
             <div key={s.label} className="rounded-[24px] border border-line bg-panel px-5 py-6">

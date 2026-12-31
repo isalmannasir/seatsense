@@ -30,6 +30,14 @@ enum OrderStatus {
   PAID
   AWAITING_SHARES
   CANCELLED
+  /// Paid, but the event was cancelled: the money must go back to the fan.
+  REFUND_DUE
+  REFUNDED
+}
+
+enum EventStatus {
+  ON_SALE
+  CANCELLED
 }
 
 enum ShareStatus {
@@ -173,6 +181,9 @@ model Event {
   gate           String
   cover          String
   onSaleAt       DateTime
+  status         EventStatus  @default(ON_SALE)
+  cancelledAt    DateTime?
+  cancelReason   String?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
@@ -250,6 +261,7 @@ model Order {
   discount       Int
   total          Int
   groupSize      Int
+  refundedAt     DateTime?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
   event          Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)

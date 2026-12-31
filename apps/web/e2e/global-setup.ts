@@ -1,7 +1,7 @@
 import { execSync } from "node:child_process";
 import { createServer } from "node:http";
 
-/** Port of a stand-in for Resend's API: it keeps the emails the app sends, and GET /last returns the newest. */
+/** Port of a stand-in for Resend's API: it keeps the emails the app sends, and GET /last returns the newest and GET /all every one. */
 export const MAIL_PORT = 3199;
 
 export default async function globalSetup() {
@@ -17,7 +17,8 @@ export default async function globalSetup() {
       });
       return;
     }
-    res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(mails.at(-1) ?? null));
+    const body = req.url === "/all" ? mails : (mails.at(-1) ?? null);
+    res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(body));
   });
   await new Promise<void>((ok) => server.listen(MAIL_PORT, "127.0.0.1", ok));
   return () => new Promise<void>((ok) => server.close(() => ok()));
