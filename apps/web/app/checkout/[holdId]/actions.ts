@@ -2,7 +2,7 @@
 
 import { after } from "next/server";
 import { redirect } from "next/navigation";
-import { checkoutFull, checkoutSplit, db, HoldExpiredError, paymentsLive, PaymentsUnavailableError, sendReceipt, startCardCheckout, startShareCheckout } from "@seatsense/core";
+import { applyPromo, checkoutFull, checkoutSplit, db, HoldExpiredError, InvalidInputError, PromoEndedError, removePromo, paymentsLive, PaymentsUnavailableError, sendReceipt, startCardCheckout, startShareCheckout } from "@seatsense/core";
 import { requireViewer } from "@/lib/session";
 
 export type CheckoutState = { error?: string };
@@ -19,6 +19,10 @@ export async function payFullAction(holdId: string): Promise<CheckoutState> {
     }
   } catch (e) {
     if (e instanceof HoldExpiredError || e instanceof PaymentsUnavailableError) return { error: e.message };
+    if (e instanceof PromoEndedError) {
+      await removePromo(holdId, viewer.userId);
+      return { error: e.message };
+    }
     throw e;
   }
   redirect(stripeUrl ?? "/tickets");
@@ -47,4 +51,20 @@ export async function splitAction(holdId: string, _: CheckoutState, form: FormDa
     throw e;
   }
   redirect(stripeUrl ?? `/split/${splitId}`);
+}
+
+export async function applyPromoAction(holdId: string, code: string): Promise<CheckoutState> {
+  const viewer = await requireViewer(`/checkout/${holdId}`);
+  try {
+    await applyPromo(holdId, viewer.userId, code);
+    return {};
+  } catch (e) {
+    if (e instanceof InvalidInputError) return { error: e.message };
+    throw e;
+  }
+}
+
+export async function removePromoAction(holdId: string) {
+  const viewer = await requireViewer(`/checkout/${holdId}`);
+  await removePromo(holdId, viewer.userId);
 }

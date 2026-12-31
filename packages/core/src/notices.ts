@@ -64,6 +64,7 @@ export async function sendEventNotices(eventId: string, kind: "changed" | "cance
 
 type ReceiptOrder = {
   id: string; subtotal: number; fee: number; discount: number; total: number;
+  promoCode?: { code: string } | null;
   user: { name: string };
   event: EventInfo;
   tickets: { eventSeat: { seat: { row: string; number: number; section: { name: string } }; tier: { name: string } } }[];
@@ -79,7 +80,7 @@ export function receiptEmail(o: ReceiptOrder): EmailContent {
     ["Seats", `${seats[0]?.section.name ?? ""} · ${seats.map((s) => `${s.row}${s.number}`).join(", ")} (${o.tickets[0]?.eventSeat.tier.name ?? ""})`],
     ["Tickets", fmtMoney(o.subtotal)],
     ["Booking fee", fmtMoney(o.fee)],
-    ...(o.discount ? [["Group discount", `−${fmtMoney(o.discount)}`] as [string, string]] : []),
+    ...(o.discount ? [[o.promoCode ? `Code ${o.promoCode.code}` : "Group discount", `−${fmtMoney(o.discount)}`] as [string, string]] : []),
     ["Total paid", fmtMoney(o.total)],
   ];
   return {
@@ -101,7 +102,7 @@ export async function sendReceipt(orderId: string, now = new Date()): Promise<bo
   if (claimed.count === 0) return false;
   const o = await db().order.findUniqueOrThrow({
     where: { id: orderId },
-    include: { user: true, event: { include: { venue: true } }, tickets: { include: { eventSeat: { include: { seat: { include: { section: true } }, tier: true } } } } },
+    include: { user: true, promoCode: true, event: { include: { venue: true } }, tickets: { include: { eventSeat: { include: { seat: { include: { section: true } }, tier: true } } } } },
   });
   try {
     await sendEmail(o.user.email, `Your tickets for ${o.event.title}`, receiptEmail(o), "tickets");
