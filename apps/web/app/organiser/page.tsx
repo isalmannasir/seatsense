@@ -1,0 +1,45 @@
+import Link from "next/link";
+import { db, fmtDay, fmtTime } from "@seatsense/core";
+import { OrganiserNav } from "@/components/nav";
+import { requireOrganiser } from "@/lib/organiser";
+
+export const dynamic = "force-dynamic";
+
+export default async function OrganiserEvents() {
+  const viewer = await requireOrganiser("/organiser");
+  const events = await db().event.findMany({
+    where: { organisationId: { in: viewer.organisationIds } },
+    include: { venue: true, _count: { select: { seats: true } } },
+    orderBy: { startsAt: "asc" },
+  });
+  const sold = await db().eventSeat.groupBy({ by: ["eventId"], where: { eventId: { in: events.map((e) => e.id) }, status: "SOLD" }, _count: { _all: true } });
+  const soldBy = new Map(sold.map((s) => [s.eventId, s._count._all]));
+  return (
+    <div className="min-h-dvh">
+      <OrganiserNav active="events" viewer={viewer} />
+      <main className="mx-auto max-w-[1600px] px-6 py-10 lg:px-[62px]">
+        <h1 className="text-[44px] font-bold tracking-[-0.035em]">Your events</h1>
+        <div className="mt-8 overflow-hidden rounded-[24px] border border-line bg-panel">
+          {events.map((e) => {
+            const s = soldBy.get(e.id) ?? 0;
+            const pct = e._count.seats ? s / e._count.seats : 0;
+            return (
+              <Link key={e.id} href={`/organiser/events/${e.id}/sales`} className="grid grid-cols-[1fr_auto] items-center gap-6 border-b border-line px-6 py-5 last:border-0 hover:bg-white/[0.02] md:grid-cols-[1fr_260px_120px]">
+                <div>
+                  <p className="text-[17px] font-semibold">{e.title}</p>
+                  <p className="text-[14px] text-muted">{fmtDay(e.startsAt)} · {fmtTime(e.startsAt)} · {e.venue.name}, {e.venue.city}</p>
+                </div>
+                <div className="hidden h-2 overflow-hidden rounded-full bg-line md:block">
+                  <div className="h-full rounded-full bg-brand" style={{ width: `${pct * 100}%` }} />
+                </div>
+                <p className="text-right text-[15px] font-semibold">
+                  {s.toLocaleString("en-US")} <span className="font-normal text-muted">/ {e._count.seats.toLocaleString("en-US")}</span>
+                </p>
+              </Link>
+            );
+          })}
+        </div>
+      </main>
+    </div>
+  );
+}
