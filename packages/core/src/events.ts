@@ -83,5 +83,5 @@ export async function recordSearch(input: { query: string; filters: Filters; eve
 }
 
 export async function eventBySlug(slug: string) {
-  return db().event.findUnique({ where: { slug }, include: { venue: true, tiers: { orderBy: { position: "asc" } }, organisation: { select: { approvedAt: true } } } });
+  return db().event.findUnique({ where: { slug }, include: { venue: true, tiers: { orderBy: { position: "asc" } }, organisation: { select: { approvedAt: true, name: true, website: true } } } });
 }

@@ -1,13 +1,28 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
-import { eventBySlug, fmtDay, fmtTime, matchScore, maxTogether, notifyWaitlist, parseQuery, pickBest, recordSearch, seatMap, waitlistEntry } from "@seatsense/core";
+import type { Metadata } from "next";
+import { appUrl, eventBySlug, eventJsonLd, fmtDay, fmtTime, matchScore, maxTogether, notifyWaitlist, parseQuery, pickBest, recordSearch, seatMap, waitlistEntry } from "@seatsense/core";
 import { FanNav } from "@/components/nav";
 import { currentViewer } from "@/lib/session";
 import { SeatPicker } from "./seat-picker";
 import { WaitlistPanel } from "./waitlist";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const event = await eventBySlug((await params).slug);
+  if (!event) return {};
+  const title = `${event.title} · ${fmtDay(event.startsAt)} · ${event.venue.name}`;
+  return {
+    title: `${title} | SeatSense`,
+    description: event.description,
+    alternates: { canonical: `/events/${event.slug}` },
+    openGraph: { title, description: event.description, url: `/events/${event.slug}`, type: "website" },
+    // Events from organisers SeatSense hasn't approved yet stay out of search.
+    ...(event.organisation.approvedAt ? {} : { robots: { index: false, follow: false } }),
+  };
+}
 
 export default async function EventPage({
   params,
@@ -33,9 +48,14 @@ export default async function EventPage({
       </div>
     );
   }
+  const ld = (free: number) => (
+    // JSON-LD for Google's event listings; "<" is escaped so text can't close the script tag.
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(eventJsonLd(event, free, appUrl())).replace(/</g, "\\u003c") }} />
+  );
   if (event.status === "CANCELLED") {
     return (
       <div className="min-h-dvh">
+        {ld(0)}
         <FanNav viewer={viewer} />
         <main className="mx-auto max-w-[720px] px-6 py-16 text-center">
           <p className="text-[14.5px] text-muted">{fmtDay(event.startsAt)} · {event.venue.name}, {event.venue.city}</p>
@@ -73,6 +93,7 @@ export default async function EventPage({
   if (free > 0) after(() => notifyWaitlist(event.id));
   return (
     <div className="min-h-dvh">
+      {ld(free)}
       <FanNav active={event.category === "Live music" ? "concerts" : event.category === "Sports" ? "sports" : event.category === "Comedy" ? "comedy" : "experiences"} viewer={viewer} />
       <SeatPicker
         event={{ id: event.id, slug: event.slug, title: event.title, cover: event.cover, meta: `${fmtDay(event.startsAt)} · ${fmtTime(event.startsAt)} · ${event.venue.name}, ${event.venue.city}` }}
