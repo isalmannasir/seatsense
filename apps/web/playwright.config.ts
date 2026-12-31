@@ -10,6 +10,7 @@ const env = {
   // Password reset emails go to the stand-in mail server started in global-setup.ts.
   RESEND_API_KEY: "re_test",
   EMAIL_DOMAIN: "mail.test",
+  PLATFORM_ADMIN_EMAILS: "organiser@seatsense.demo",
   RESEND_API_URL: "http://127.0.0.1:3199",
 };
 

@@ -3,7 +3,7 @@ import { requireViewer } from "./session";
 
 export async function requireOrganiser(next: string) {
   const viewer = await requireViewer(next);
-  if (viewer.organisationIds.length === 0) redirect("/");
+  if (viewer.organisationIds.length === 0) redirect("/organiser/start");
   return viewer;
 }
 

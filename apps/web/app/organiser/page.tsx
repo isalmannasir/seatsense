@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { db, fmtDay, fmtTime } from "@seatsense/core";
+import { db, fmtDay, fmtTime, organisationsFor } from "@seatsense/core";
 import { OrganiserNav } from "@/components/nav";
 import { requireOrganiser } from "@/lib/organiser";
 
@@ -13,6 +13,7 @@ export default async function OrganiserEvents() {
     include: { venue: true, _count: { select: { seats: true } } },
     orderBy: { startsAt: "asc" },
   });
+  const waiting = (await organisationsFor(viewer.userId)).filter((o) => !o.approved);
   const sold = await db().eventSeat.groupBy({ by: ["eventId"], where: { eventId: { in: events.map((e) => e.id) }, status: "SOLD" }, _count: { _all: true } });
   const soldBy = new Map(sold.map((s) => [s.eventId, s._count._all]));
   return (
@@ -25,6 +26,11 @@ export default async function OrganiserEvents() {
             <Plus className="size-5" /> New event
           </Link>
         </div>
+        {waiting.map((o) => (
+          <p key={o.id} role="status" className="mt-6 rounded-2xl border border-[#5b1636] bg-[#3a0e27] px-5 py-4 text-[15px]" data-testid="awaiting-approval">
+            <b>{o.name}</b> is waiting for approval. Build your venues and events now; they go on sale once SeatSense has checked your account. We email you when that happens.
+          </p>
+        ))}
         <div className="mt-8 overflow-hidden rounded-[24px] border border-line bg-panel">
           {events.map((e) => {
             const s = soldBy.get(e.id) ?? 0;

@@ -18,6 +18,19 @@ export default async function EventPage({
   const sp = await searchParams;
   const [event, viewer] = await Promise.all([eventBySlug(slug), currentViewer()]);
   if (!event) notFound();
+  if (!event.organisation.approvedAt && event.status !== "CANCELLED") {
+    return (
+      <div className="min-h-dvh">
+        <FanNav viewer={viewer} />
+        <main className="mx-auto max-w-[720px] px-6 py-16 text-center">
+          <h1 className="text-[40px] font-bold tracking-[-0.035em]">{event.title}</h1>
+          <p role="status" className="mt-6 rounded-[24px] border border-line bg-panel px-6 py-5 text-[16px] text-muted" data-testid="event-not-on-sale">
+            Tickets aren&rsquo;t on sale yet. This organiser is new to SeatSense, and sales open once we&rsquo;ve checked their account.
+          </p>
+        </main>
+      </div>
+    );
+  }
   if (event.status === "CANCELLED") {
     return (
       <div className="min-h-dvh">

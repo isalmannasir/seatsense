@@ -53,6 +53,11 @@ enum ShareStatus {
 model Organisation {
   id          String       @id @default(cuid())
   name        String
+  /// Contact details given at sign-up, for SeatSense to check the organiser is real.
+  website     String?
+  about       String?
+  /// Set by a SeatSense admin. Until then the organiser can build events, but nothing goes on sale.
+  approvedAt  DateTime?
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   memberships Membership[]
