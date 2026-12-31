@@ -61,3 +61,55 @@ export async function sendEventNotices(eventId: string, kind: "changed" | "cance
   }
   return { connected: true, sent, failed };
 }
+
+type ReceiptOrder = {
+  id: string; subtotal: number; fee: number; discount: number; total: number;
+  user: { name: string };
+  event: EventInfo;
+  tickets: { eventSeat: { seat: { row: string; number: number; section: { name: string } }; tier: { name: string } } }[];
+};
+
+/** The receipt a fan gets once an order is fully paid. */
+export function receiptEmail(o: ReceiptOrder): EmailContent {
+  const seats = o.tickets.map((t) => t.eventSeat.seat).sort((a, b) => a.row.localeCompare(b.row) || a.number - b.number);
+  const rows: [string, string][] = [
+    ["Event", o.event.title],
+    ["When", `${fmtDay(o.event.startsAt)}, ${fmtTime(o.event.startsAt)} (doors ${fmtTime(o.event.doorsAt)})`],
+    ["Where", `${o.event.venue.name}, ${o.event.venue.city} · Gate ${o.event.gate}`],
+    ["Seats", `${seats[0]?.section.name ?? ""} · ${seats.map((s) => `${s.row}${s.number}`).join(", ")} (${o.tickets[0]?.eventSeat.tier.name ?? ""})`],
+    ["Tickets", fmtMoney(o.subtotal)],
+    ["Booking fee", fmtMoney(o.fee)],
+    ...(o.discount ? [["Group discount", `−${fmtMoney(o.discount)}`] as [string, string]] : []),
+    ["Total paid", fmtMoney(o.total)],
+  ];
+  return {
+    heading: `You're going to ${o.event.title}`,
+    paragraphs: [`Hi ${o.user.name.split(" ")[0]}, your ${o.tickets.length} ticket${o.tickets.length === 1 ? " is" : "s are"} ready. Show the QR code${o.tickets.length === 1 ? "" : "s"} at the gate.`],
+    rows,
+    button: { label: "Open my tickets", url: `${appUrl()}/tickets` },
+    note: `Order ${o.id.slice(-8).toUpperCase()}. Keep this email as your receipt.`,
+  };
+}
+
+/**
+ * Emails the receipt for a paid order, once. The order is claimed first, so two calls (a retry,
+ * or the last split share and a page reload) never send two receipts. Returns whether it sent.
+ */
+export async function sendReceipt(orderId: string, now = new Date()): Promise<boolean> {
+  if (!emailConnected()) return false;
+  const claimed = await db().order.updateMany({ where: { id: orderId, status: "PAID", receiptSentAt: null }, data: { receiptSentAt: now } });
+  if (claimed.count === 0) return false;
+  const o = await db().order.findUniqueOrThrow({
+    where: { id: orderId },
+    include: { user: true, event: { include: { venue: true } }, tickets: { include: { eventSeat: { include: { seat: { include: { section: true } }, tier: true } } } } },
+  });
+  try {
+    await sendEmail(o.user.email, `Your tickets for ${o.event.title}`, receiptEmail(o), "tickets");
+    return true;
+  } catch (err) {
+    // Release the claim so a later retry can send it.
+    await db().order.update({ where: { id: orderId }, data: { receiptSentAt: null } });
+    console.error(`receipt for order ${orderId} failed:`, (err as Error).message);
+    return false;
+  }
+}

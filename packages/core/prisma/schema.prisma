@@ -262,6 +262,8 @@ model Order {
   total          Int
   groupSize      Int
   refundedAt     DateTime?
+  /// Set when the receipt email is claimed for sending, so a retry never sends two.
+  receiptSentAt  DateTime?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
   event          Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)

@@ -5,7 +5,9 @@ import { signIn, waitForHold } from "./helpers";
 type Mail = { to: string[]; subject: string; text: string };
 const allMail = async () => (await fetch(`http://127.0.0.1:${MAIL_PORT}/all`)).json() as Promise<Mail[]>;
 
-test("organiser moves the gate, fans are told; then cancels and fans see a refund", async ({ page, browser }) => {
+const toSana = async (subject: string) => (await allMail()).find((m) => m.subject === subject && m.to[0] === "sana@seatsense.demo");
+
+test("fan gets a receipt; organiser moves the gate, fans are told; then cancels and fans see a refund", async ({ page, browser }) => {
   // A fan books Comedy Open Mic.
   await signIn(page, "sana@seatsense.demo", "/events/comedy-open-mic?group=2");
   await waitForHold(page);
@@ -13,6 +15,7 @@ test("organiser moves the gate, fans are told; then cancels and fans see a refun
   await page.getByTestId("pay-full").click();
   await expect(page).toHaveURL(/\/tickets$/);
   await expect(page.getByTestId("ticket").filter({ hasText: "Comedy Open Mic" })).toContainText("Scan at Gate 1");
+  await expect.poll(async () => (await toSana("Your tickets for Comedy Open Mic"))?.text).toContain("Total paid:");
 
   // The organiser moves the gate and raises a price.
   const org = await browser.newPage();
@@ -24,7 +27,6 @@ test("organiser moves the gate, fans are told; then cancels and fans see a refun
   await org.getByTestId("edit-tier").first().getByLabel("Price ($)").fill("25");
   await org.getByTestId("save-event").click();
   await expect(org.getByTestId("saved")).toHaveText("Saved. Fans with tickets are being emailed about the change.");
-  const toSana = async (subject: string) => (await allMail()).find((m) => m.subject === subject && m.to[0] === "sana@seatsense.demo");
   await expect.poll(async () => (await toSana("Comedy Open Mic has changed"))?.text).toContain("New entry gate: Gate 4B.");
 
   await page.reload();
