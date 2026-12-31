@@ -1,16 +1,17 @@
 import Link from "next/link";
-import { fmtClock, fmtDay, fmtMoney, myTickets } from "@seatsense/core";
+import { fmtClock, fmtDay, fmtMoney, myTickets, pendingTransfers } from "@seatsense/core";
 import { MobileShell } from "@/components/mobile-shell";
 import { TicketCard } from "@/components/ticket-card";
 import { baseUrl } from "@/lib/base-url";
 import { qrSvg } from "@/lib/qr";
 import { requireViewer } from "@/lib/session";
+import { TransferPanel } from "./transfer-panel";
 
 export const dynamic = "force-dynamic";
 
 export default async function TicketsPage() {
   const viewer = await requireViewer("/tickets");
-  const [orders, base] = await Promise.all([myTickets(viewer.userId), baseUrl()]);
+  const [orders, base, sending] = await Promise.all([myTickets(viewer.userId), baseUrl(), pendingTransfers(viewer.userId)]);
   const first = viewer.name.split(" ")[0];
   const refunds = orders.filter((o) => o.status !== "PAID");
   const cards = await Promise.all(
@@ -28,6 +29,7 @@ export default async function TicketsPage() {
       holderLine: `${o.tickets.length} ticket${o.tickets.length > 1 ? "s" : ""} · ${first}${o.tickets.length > 1 ? ` + ${o.tickets.length - 1}` : ""}`,
       codes: await Promise.all(o.tickets.map(async (t) => ({ code: t.code, seat: t.seat, svg: await qrSvg(t.code) }))),
       shareBase: base,
+      transfer: o.event.startsAt > new Date() && o.event.status === "ON_SALE" ? o.tickets.map((t) => ({ id: t.id, seat: t.seat, pending: sending.get(t.id) ?? null })) : [],
     })),
   );
 
@@ -45,7 +47,12 @@ export default async function TicketsPage() {
             <Link href="/discover" className="btn-grad mt-5 inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold">Find events</Link>
           </div>
         ) : (
-          cards.map(({ key, ...c }) => <TicketCard key={key} {...c} />)
+          cards.map(({ key, transfer, ...c }) => (
+            <div key={key} className="space-y-6" data-testid="ticket-group">
+              <TicketCard {...c} />
+              {transfer.length > 0 && <TransferPanel tickets={transfer} />}
+            </div>
+          ))
         )}
         {refunds.map((o) => (
           <div key={o.orderId} className="panel p-5" data-testid="refund-order">

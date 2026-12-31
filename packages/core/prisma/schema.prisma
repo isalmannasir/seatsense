@@ -81,6 +81,23 @@ model User {
   resets       PasswordReset[]
 }
 
+/// A fan sending one ticket to a friend's account. Only the SHA-256 of the link token is stored.
+model TicketTransfer {
+  id          String    @id @default(cuid())
+  ticketId    String
+  fromUserId  String
+  toEmail     String
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  cancelledAt DateTime?
+  createdAt   DateTime  @default(now())
+  ticket      Ticket    @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+  @@index([fromUserId])
+}
+
 /// An emailed link to join an organiser's team. Only the SHA-256 of the token is stored.
 model Invite {
   id             String       @id @default(cuid())
@@ -302,17 +319,20 @@ model Order {
 }
 
 model Ticket {
-  id             String    @id @default(cuid())
+  id             String           @id @default(cuid())
   organisationId String
   orderId        String
-  eventSeatId    String    @unique
+  eventSeatId    String           @unique
   holderName     String
-  code           String    @unique
+  /// Set when the ticket was transferred to another account; otherwise the order's buyer holds it.
+  holderUserId   String?
+  code           String           @unique
   scannedAt      DateTime?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
-  order          Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  eventSeat      EventSeat @relation(fields: [eventSeatId], references: [id])
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  order          Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  transfers      TicketTransfer[]
+  eventSeat      EventSeat        @relation(fields: [eventSeatId], references: [id])
 }
 
 model SplitPayment {
