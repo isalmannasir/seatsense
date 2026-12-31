@@ -41,7 +41,7 @@ export default async function TicketsPage() {
           <div className="panel p-6 text-center">
             <p className="text-[16px] font-semibold">No tickets yet</p>
             <p className="mt-1 text-[14px] text-muted">Describe the night you want and we&rsquo;ll find the seats.</p>
-            <Link href="/" className="btn-grad mt-5 inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold">Find events</Link>
+            <Link href="/discover" className="btn-grad mt-5 inline-flex h-11 items-center rounded-full px-5 text-[15px] font-semibold">Find events</Link>
           </div>
         ) : (
           cards.map(({ key, ...c }) => <TicketCard key={key} {...c} />)

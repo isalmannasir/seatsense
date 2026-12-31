@@ -3,6 +3,7 @@ import { db } from "./db";
 import { hashPassword } from "./auth";
 import { parseQuery } from "./search";
 import { addDays, atLocal, localWeekday, startOfLocalDay } from "./time";
+import { DEMO_HALL_PATTERN } from "./venue-shape";
 import { backExits as backExitsFor, createVenue, type ExitSpec, type VenueLayout } from "./venues";
 
 /** Demo data for local runs and tests. Wipes every table first, so never point it at production. */
@@ -13,19 +14,7 @@ export const DEMO_ORGANISER = { email: "organiser@seatsense.demo", name: "Fatima
 /** Launch city shown on venues (placeholder until Muhammad picks one). */
 const CITY = process.env["APP_CITY"] || "New York";
 
-// Sold/available pattern of the main-hall map on nexlsolutions.com/work/seatsense (x = sold).
-const SUFI_PATTERN = [
-  "xVVxV xVVxxVxVVx VxVxx",
-  "xxVxV xVVxVxxVVx VxVVx",
-  "VVxVV VxVVVVxVVV xVVVV",
-  "gggxg ggxggggxgg gxggg",
-  "ggggx gggxggggxg ggxgg",
-  "xgggg ggggxggggx gggxg",
-  "gxggg xggggxgggg ggggx",
-  "ggxgg gxggggxggg xgggg",
-  "gggxg ggxggggxgg gxggg",
-  "ggggx gggxggggxg ggxgg",
-];
+
 
 type Layout = { sections: [string, number][]; rows: number };
 const EXPO: Layout = { sections: [["Left", 5], ["Center", 10], ["Right", 5]], rows: 10 };
@@ -112,7 +101,7 @@ export async function seedDemo(now = new Date()) {
     const data = seats.map((seat) => {
       const tier = tiers.find((t) => t.spec.rows.includes(seat.rowIndex)) ?? tiers[tiers.length - 1]!;
       let sold: boolean;
-      if (s.slug === "sufi-nights-live") sold = SUFI_PATTERN[seat.rowIndex]!.replace(/ /g, "")[seat.column] === "x";
+      if (s.slug === "sufi-nights-live") sold = DEMO_HALL_PATTERN[seat.rowIndex]!.replace(/ /g, "")[seat.column] === "x";
       else sold = rand() < (s.soldRate ?? 0.3);
       return { organisationId: org.id, eventId: e.id, seatId: seat.id, tierId: tier.row.id, status: sold ? ("SOLD" as const) : ("AVAILABLE" as const), soldAt: sold ? now : null };
     });

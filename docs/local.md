@@ -25,7 +25,7 @@ Demo accounts (password `seatsense-demo-1`): fan `zara@seatsense.demo`, organise
 
 | Page | URL |
 |---|---|
-| AI discover | `/?q=something fun with friends this weekend, live music, under $50` |
+| AI discover | `/discover?q=something fun with friends this weekend, live music, under $50` |
 | Seat map | `/events/sufi-nights-live?group=4&budget=5000` |
 | Tickets | `/tickets` |
 | Organiser sales | `/organiser` → Sufi Nights Live |

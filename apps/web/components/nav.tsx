@@ -3,7 +3,7 @@ import { MapPin, Ticket } from "lucide-react";
 import { initials, type Viewer } from "@seatsense/core";
 
 export const FAN_TABS = [
-  { href: "/", label: "Discover", key: "discover" },
+  { href: "/discover", label: "Discover", key: "discover" },
   { href: "/browse/concerts", label: "Concerts", key: "concerts" },
   { href: "/browse/sports", label: "Sports", key: "sports" },
   { href: "/browse/comedy", label: "Comedy", key: "comedy" },
