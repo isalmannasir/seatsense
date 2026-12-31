@@ -61,6 +61,7 @@ model Organisation {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   memberships Membership[]
+  invites     Invite[]
   venues      Venue[]
   events      Event[]
 }
@@ -78,6 +79,22 @@ model User {
   holds        Hold[]
   orders       Order[]
   resets       PasswordReset[]
+}
+
+/// An emailed link to join an organiser's team. Only the SHA-256 of the token is stored.
+model Invite {
+  id             String       @id @default(cuid())
+  organisationId String
+  email          String
+  role           MemberRole
+  tokenHash      String       @unique
+  invitedById    String
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  createdAt      DateTime     @default(now())
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId])
 }
 
 /// A one-time "choose a new password" link. Only the SHA-256 of the token is stored.

@@ -22,9 +22,11 @@ export default async function OrganiserEvents() {
       <main className="mx-auto max-w-[1600px] px-6 py-10 lg:px-[62px]">
         <div className="flex items-center justify-between gap-4">
           <h1 className="text-[44px] font-bold tracking-[-0.035em]">Your events</h1>
-          <Link href="/organiser/events/new" className="btn-grad flex h-[48px] items-center gap-2 rounded-full px-6 text-[16px] font-semibold">
-            <Plus className="size-5" /> New event
-          </Link>
+          {viewer.adminOrgIds.length > 0 && (
+            <Link href="/organiser/events/new" className="btn-grad flex h-[48px] items-center gap-2 rounded-full px-6 text-[16px] font-semibold">
+              <Plus className="size-5" /> New event
+            </Link>
+          )}
         </div>
         {waiting.map((o) => (
           <p key={o.id} role="status" className="mt-6 rounded-2xl border border-[#5b1636] bg-[#3a0e27] px-5 py-4 text-[15px]" data-testid="awaiting-approval">
