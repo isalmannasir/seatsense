@@ -7,13 +7,15 @@ import type { AuthState } from "@/app/auth-actions";
 type Field = { name: string; label: string; type?: string; autoComplete?: string; placeholder?: string; required?: boolean };
 
 export function AuthForm({
-  action, fields, submit, next, alt, helper,
+  action, fields, submit, next, alt, helper, legal,
 }: {
   action: (s: AuthState, f: FormData) => Promise<AuthState>;
   fields: Field[];
   submit: string;
   next: string;
   alt: { text: string; href: string; label: string };
+  /** Shows the terms and privacy line above the button (sign-up). */
+  legal?: boolean;
   helper?: { href: string; label: string };
 }) {
   const [state, formAction, pending] = useActionState(action, {});
@@ -39,6 +41,12 @@ export function AuthForm({
         </p>
       )}
       {state.error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-[14px] text-red-300">{state.error}</p>}
+      {legal && (
+        <p className="text-[13px] text-muted">
+          By creating an account you agree to the <Link href="/terms" className="text-white hover:text-brand">Terms</Link> and{" "}
+          <Link href="/privacy" className="text-white hover:text-brand">Privacy policy</Link>.
+        </p>
+      )}
       <button disabled={pending} className="btn-grad h-[52px] w-full rounded-full text-[16px] font-semibold disabled:opacity-60">
         {pending ? "One moment…" : submit}
       </button>

@@ -220,6 +220,8 @@ export function Landing({ events, city }: { events: EventCard[]; city: string })
           <nav aria-label="Footer" className="flex flex-wrap gap-x-7 gap-y-1">
             {LINKS.map(([label, href]) => <a key={href} href={href} className="py-1.5 hover:text-white">{label}</a>)}
             <Link href="/signin" className="py-1.5 hover:text-white">Sign in</Link>
+            <Link href="/privacy" className="py-1.5 hover:text-white">Privacy</Link>
+            <Link href="/terms" className="py-1.5 hover:text-white">Terms</Link>
             <a href={`mailto:${EMAIL}`} className="py-1.5 hover:text-white">{EMAIL}</a>
           </nav>
         </div>
