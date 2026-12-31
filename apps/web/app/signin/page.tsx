@@ -3,10 +3,11 @@ import { AuthShell } from "@/components/auth-shell";
 import { safeNext } from "@/lib/session";
 import { signInAction } from "../auth-actions";
 
-export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const next = safeNext((await searchParams).next);
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string; closed?: string }> }) {
+  const sp = await searchParams;
+  const next = safeNext(sp.next);
   return (
-    <AuthShell title="Welcome back" sub="Sign in to hold seats and see your tickets.">
+    <AuthShell title="Welcome back" sub={sp.closed ? "Your account is closed. Thanks for using SeatSense." : "Sign in to hold seats and see your tickets."}>
       <AuthForm
         action={signInAction}
         next={next}

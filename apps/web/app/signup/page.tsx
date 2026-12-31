@@ -18,6 +18,7 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
           { name: "password", label: "Password (10+ characters)", type: "password", autoComplete: "new-password" },
         ]}
         alt={{ text: "Already have an account?", href: "/signin", label: "Sign in" }}
+        legal
       />
     </AuthShell>
   );
