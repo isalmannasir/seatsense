@@ -1,5 +1,6 @@
 import { Banknote, CalendarDays, Music, Search, Sparkles, Users, type LucideIcon } from "lucide-react";
-import { discover, listEvents, type ChipKind } from "@seatsense/core";
+import { allow, discover, LIMITS, listEvents, type ChipKind } from "@seatsense/core";
+import { clientIp } from "@/lib/client-ip";
 import { FanNav } from "@/components/nav";
 import { EventGrid } from "@/components/event-grid";
 import { currentViewer } from "@/lib/session";
@@ -12,7 +13,9 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
   const { q = "" } = await searchParams;
   const viewer = await currentViewer();
   const query = q.trim();
-  const result = query ? await discover(query) : null;
+  // Each AI search costs money, so cap it per visitor; past the cap the rule parser still answers.
+  const useAi = query ? await allow(`ai:ip:${await clientIp()}`, ...LIMITS.aiSearchPerIp) : false;
+  const result = query ? await discover(query, new Date(), { useAi }) : null;
   const events = result?.results ?? (await listEvents());
 
   const link = new URLSearchParams();
