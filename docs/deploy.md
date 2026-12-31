@@ -29,6 +29,11 @@ Storage tab. That adds `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (dire
 | `LEGAL_ADDRESS` | The company's postal address, shown on the privacy and terms pages. |
 | `STRIPE_SECRET_KEY` | Card payments. Start with the test key (`sk_test_…`) from Stripe › Developers › API keys; switch to the live key at launch. Without it, checkout stays in test mode and says so. |
 | `STRIPE_WEBHOOK_SECRET` | The `whsec_…` signing secret of the webhook below. |
+| `APPLE_PASS_TYPE_ID`, `APPLE_TEAM_ID` | Apple Wallet. The Pass Type ID (such as `pass.com.nexlsolutions.seatsense`) and the 10-character Team ID from the Apple Developer account. |
+| `APPLE_PASS_CERT`, `APPLE_PASS_KEY`, `APPLE_PASS_KEY_PASSPHRASE` | The Pass Type ID certificate and its private key, as PEM or base64 of the PEM. The passphrase only if the key has one. |
+| `APPLE_WWDR_CERT` | Apple's WWDR intermediate certificate (G4), PEM or base64. Without all five Apple values the Apple Wallet button doesn't show. |
+| `GOOGLE_WALLET_ISSUER_ID` | Google Wallet. The issuer id from the Google Pay & Wallet Console. |
+| `GOOGLE_WALLET_SERVICE_ACCOUNT` | The service account's JSON key file (or base64 of it). The service account must be added as a user in the Wallet Console. Without both Google values the Google Wallet button doesn't show. |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_MESSAGING_SERVICE_SID` | Optional. Without them, fans send reminders from their own phone. |
 
 `seatsense-ai`:
@@ -59,3 +64,16 @@ In Stripe › Developers › Webhooks, add an endpoint `https://seatsense.nexlso
 `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded` and
 `checkout.session.async_payment_failed`. Copy its signing secret into `STRIPE_WEBHOOK_SECRET`. Tickets also appear when the fan
 returns from Stripe, so a slow webhook never leaves a paid fan without tickets.
+
+## Wallet passes
+
+Each ticket can be added to Apple Wallet (`/api/wallet/apple/<code>` downloads a signed `.pkpass`) and Google Wallet
+(`/api/wallet/google/<code>` sends the fan to Google's save page). The pass carries the same signed QR code as the ticket
+page, so the gate scanner needs no change.
+
+- Apple: Apple Developer Program (paid yearly, needs Muhammad's approval) › Certificates, IDs & Profiles › Identifiers ›
+  Pass Type IDs › create one, then create its certificate and export the certificate and key as PEM. Download the WWDR G4
+  intermediate from Apple's certificate authority page.
+- Google: Google Pay & Wallet Console (free) › Google Wallet API › create an issuer, then a Google Cloud service account
+  with a JSON key, and add its email as a user of the issuer. New issuers start in demo mode, where only testers listed in
+  the console can save passes; ask Google for publishing access before launch.

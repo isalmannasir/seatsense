@@ -26,3 +26,4 @@ export * from "./transfers";
 export * from "./promos";
 export * from "./waitlist";
 export * from "./listings";
+export * from "./wallet";
