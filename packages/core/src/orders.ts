@@ -125,7 +125,7 @@ export async function payShare(token: string, now = new Date()) {
     const share = await tx.paymentShare.findUnique({ where: { token }, include: { split: { include: { order: { include: { hold: { include: { seats: true } }, user: true } } } } } });
     if (!share) throw new Error("This payment link is not valid");
     const { split } = share;
-    if (share.status === "PAID") return { share, complete: split.order.status === "PAID" };
+    if (share.status === "PAID") return { share, complete: split.order.status === "PAID", orderId: split.orderId, justCompleted: false };
     if (split.expiresAt <= now || split.order.status !== "AWAITING_SHARES") throw new HoldExpiredError();
     await tx.$queryRaw`SELECT id FROM "SplitPayment" WHERE id = ${split.id} FOR UPDATE`;
     // Lock the order too, so an event cancelled at this moment can't take money for released seats.
@@ -133,12 +133,12 @@ export async function payShare(token: string, now = new Date()) {
     if (locked?.status !== "AWAITING_SHARES") throw new HoldExpiredError();
     await tx.paymentShare.update({ where: { id: share.id }, data: { status: "PAID", paidAt: now } });
     const pending = await tx.paymentShare.count({ where: { splitId: split.id, status: "PENDING" } });
-    if (pending > 0) return { share, complete: false };
+    if (pending > 0) return { share, complete: false, orderId: split.orderId, justCompleted: false };
     const order = split.order;
     await tx.order.update({ where: { id: order.id }, data: { status: "PAID" } });
     await issueTickets(tx, order.id, order.organisationId, order.hold!.seats.map((s) => s.id), order.user.name, now);
     await tx.hold.update({ where: { id: order.holdId! }, data: { status: "CONVERTED" } });
-    return { share, complete: true };
+    return { share, complete: true, orderId: order.id, justCompleted: true };
   });
 }
 

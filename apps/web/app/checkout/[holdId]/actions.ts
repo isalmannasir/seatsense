@@ -1,7 +1,8 @@
 "use server";
 
+import { after } from "next/server";
 import { redirect } from "next/navigation";
-import { checkoutFull, checkoutSplit, HoldExpiredError } from "@seatsense/core";
+import { checkoutFull, checkoutSplit, HoldExpiredError, sendReceipt } from "@seatsense/core";
 import { requireViewer } from "@/lib/session";
 
 export type CheckoutState = { error?: string };
@@ -9,7 +10,8 @@ export type CheckoutState = { error?: string };
 export async function payFullAction(holdId: string): Promise<CheckoutState> {
   const viewer = await requireViewer(`/checkout/${holdId}`);
   try {
-    await checkoutFull({ holdId, userId: viewer.userId });
+    const order = await checkoutFull({ holdId, userId: viewer.userId });
+    after(() => sendReceipt(order.id));
   } catch (e) {
     if (e instanceof HoldExpiredError) return { error: e.message };
     throw e;

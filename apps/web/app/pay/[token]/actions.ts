@@ -1,10 +1,12 @@
 "use server";
 
-import { HoldExpiredError, payShare } from "@seatsense/core";
+import { after } from "next/server";
+import { HoldExpiredError, payShare, sendReceipt } from "@seatsense/core";
 
 export async function payShareAction(token: string): Promise<{ ok: boolean; complete?: boolean; error?: string }> {
   try {
     const r = await payShare(token);
+    if (r.complete) after(() => sendReceipt(r.orderId));
     return { ok: true, complete: r.complete };
   } catch (e) {
     if (e instanceof HoldExpiredError) return { ok: false, error: "Time ran out on this split, so the seats went back on sale." };
