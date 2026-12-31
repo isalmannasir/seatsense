@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { db, fmtDay, fmtTime } from "@seatsense/core";
 import { OrganiserNav } from "@/components/nav";
 import { requireOrganiser } from "@/lib/organiser";
@@ -18,7 +19,12 @@ export default async function OrganiserEvents() {
     <div className="min-h-dvh">
       <OrganiserNav active="events" viewer={viewer} />
       <main className="mx-auto max-w-[1600px] px-6 py-10 lg:px-[62px]">
-        <h1 className="text-[44px] font-bold tracking-[-0.035em]">Your events</h1>
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-[44px] font-bold tracking-[-0.035em]">Your events</h1>
+          <Link href="/organiser/events/new" className="btn-grad flex h-[48px] items-center gap-2 rounded-full px-6 text-[16px] font-semibold">
+            <Plus className="size-5" /> New event
+          </Link>
+        </div>
         <div className="mt-8 overflow-hidden rounded-[24px] border border-line bg-panel">
           {events.map((e) => {
             const s = soldBy.get(e.id) ?? 0;
