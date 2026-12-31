@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { db, handleStripeEvent, sendReceipt, verifyStripeEvent } from "@seatsense/core";
+import { db, handleStripeEvent, notifyWaitlist, sendReceipt, verifyStripeEvent } from "@seatsense/core";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +22,13 @@ export async function POST(req: Request) {
     const shareId = (event.data.object as { metadata?: Record<string, string> | null }).metadata?.["shareId"];
     const share = shareId ? await db().paymentShare.findUnique({ where: { id: shareId }, include: { split: true } }) : null;
     if (share) after(() => sendReceipt(share.split.orderId));
+  }
+  if (result === "closed") {
+    // An unpaid Stripe page expired and its seats went back on sale.
+    const s = event.data.object as { metadata?: Record<string, string> | null; client_reference_id?: string | null };
+    const orderId = s.metadata?.["orderId"] ?? s.client_reference_id;
+    const order = orderId ? await db().order.findUnique({ where: { id: orderId }, select: { eventId: true } }) : null;
+    if (order) after(() => notifyWaitlist(order.eventId));
   }
   return Response.json({ received: true, result });
 }

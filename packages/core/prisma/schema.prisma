@@ -78,6 +78,7 @@ model User {
   sessions     Session[]
   holds        Hold[]
   orders       Order[]
+  waitlist     WaitlistEntry[]
   resets       PasswordReset[]
 }
 
@@ -116,6 +117,22 @@ model PromoCode {
   orders         Order[]
 
   @@unique([eventId, code])
+}
+
+/// A fan waiting for seats at a sold-out event. Emailed once when enough seats come back.
+model WaitlistEntry {
+  id             String    @id @default(cuid())
+  organisationId String
+  eventId        String
+  userId         String
+  groupSize      Int
+  notifiedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  event          Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([eventId, notifiedAt])
 }
 
 /// An emailed link to join an organiser's team. Only the SHA-256 of the token is stored.
@@ -230,10 +247,10 @@ model Exit {
 }
 
 model Event {
-  id             String        @id @default(cuid())
+  id             String          @id @default(cuid())
   organisationId String
   venueId        String
-  slug           String        @unique
+  slug           String          @unique
   title          String
   category       String
   tags           String[]
@@ -243,14 +260,15 @@ model Event {
   gate           String
   cover          String
   onSaleAt       DateTime
-  status         EventStatus   @default(ON_SALE)
+  status         EventStatus     @default(ON_SALE)
   promoCodes     PromoCode[]
+  waitlist       WaitlistEntry[]
   cancelledAt    DateTime?
   cancelReason   String?
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
-  organisation   Organisation  @relation(fields: [organisationId], references: [id], onDelete: Cascade)
-  venue          Venue         @relation(fields: [venueId], references: [id])
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  organisation   Organisation    @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  venue          Venue           @relation(fields: [venueId], references: [id])
   tiers          PriceTier[]
   seats          EventSeat[]
   holds          Hold[]

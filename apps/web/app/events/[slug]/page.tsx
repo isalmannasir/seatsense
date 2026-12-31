@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { eventBySlug, fmtDay, fmtTime, matchScore, maxTogether, parseQuery, pickBest, recordSearch, seatMap } from "@seatsense/core";
+import { after } from "next/server";
+import { eventBySlug, fmtDay, fmtTime, matchScore, maxTogether, notifyWaitlist, parseQuery, pickBest, recordSearch, seatMap, waitlistEntry } from "@seatsense/core";
 import { FanNav } from "@/components/nav";
 import { currentViewer } from "@/lib/session";
 import { SeatPicker } from "./seat-picker";
+import { WaitlistPanel } from "./waitlist";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +66,11 @@ export default async function EventPage({
   if (q && filters) await recordSearch({ query: q, filters, eventId: event.id });
 
   const aiPick = pickBest(map, group, budget);
+  const free = map.seats.filter((s) => s.state === "available").length;
+  const fits = maxTogether(map.seats) >= group;
+  const entry = viewer && !fits ? await waitlistEntry(event.id, viewer.userId) : null;
+  // Seats from holds that ran out are free again: tell anyone waiting.
+  if (free > 0) after(() => notifyWaitlist(event.id));
   return (
     <div className="min-h-dvh">
       <FanNav active={event.category === "Live music" ? "concerts" : event.category === "Sports" ? "sports" : event.category === "Comedy" ? "comedy" : "experiences"} viewer={viewer} />
@@ -77,6 +84,7 @@ export default async function EventPage({
         signedIn={!!viewer}
         backHref={q ? `/?q=${encodeURIComponent(q)}` : "/"}
       />
+      {!fits && <WaitlistPanel eventId={event.id} slug={event.slug} group={group} soldOut={free === 0} signedIn={!!viewer} joined={entry && !entry.notifiedAt ? entry.groupSize : null} />}
     </div>
   );
 }

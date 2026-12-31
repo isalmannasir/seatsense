@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { fmtMoney, splitView } from "@seatsense/core";
+import { after } from "next/server";
+import { fmtMoney, notifyWaitlist, splitView } from "@seatsense/core";
 import { Cover } from "@/components/cover";
 import { MobileShell } from "@/components/mobile-shell";
 import { baseUrl } from "@/lib/base-url";
@@ -17,6 +18,7 @@ export default async function SplitPage({ params }: { params: Promise<{ id: stri
   const viewer = await requireViewer(`/split/${id}`);
   const v = await splitView(id);
   if (!v || v.order.userId !== viewer.userId) notFound();
+  if (v.order.status === "CANCELLED") after(() => notifyWaitlist(v.event.id)); // the split ran out and its seats came back
   const base = await baseUrl();
   const nums = v.seats.map((s) => s.seat.number);
   const tier = v.seats[0]?.tier.name ?? "";

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarDays, Megaphone, Banknote, Sparkles, Tag, Ticket, Users } from "lucide-react";
-import { fmtDay, refundsDue, salesDashboard } from "@seatsense/core";
+import { fmtDay, refundsDue, salesDashboard, waitlistCount } from "@seatsense/core";
 import { OrganiserNav } from "@/components/nav";
 import { BLOCK_COLORS, requireOrganiser } from "@/lib/organiser";
 import { RefundsPanel } from "./refunds";
@@ -22,7 +22,7 @@ export default async function SalesPage({ params }: { params: Promise<{ id: stri
   const viewer = await requireOrganiser(`/organiser/events/${id}/sales`);
   const d = await salesDashboard(id, viewer.organisationIds);
   if (!d) notFound();
-  const due = await refundsDue(id, viewer.adminOrgIds);
+  const [due, waiting] = await Promise.all([refundsDue(id, viewer.adminOrgIds), waitlistCount(id)]);
 
   const stats = [
     { label: "Tickets sold", value: `${d.sold.toLocaleString("en-US")} / ${d.capacity.toLocaleString("en-US")}`, icon: Ticket },
@@ -61,6 +61,11 @@ export default async function SalesPage({ params }: { params: Promise<{ id: stri
           <div role="status" className="mt-5 rounded-2xl border border-red-500/30 bg-red-500/10 px-5 py-4 text-[15px]" data-testid="cancelled-banner">
             Cancelled{d.event.cancelReason ? `: ${d.event.cancelReason}` : "."} Sales are stopped and paid orders are marked for refund.
           </div>
+        )}
+        {waiting > 0 && d.event.status !== "CANCELLED" && (
+          <p className="mt-5 rounded-2xl border border-line bg-panel px-5 py-3 text-[15px]" data-testid="waitlist-count">
+            {waiting} fan{waiting === 1 ? " is" : "s are"} on the waitlist. They&rsquo;re emailed when seats come back.
+          </p>
         )}
         {viewer.adminOrgIds.length > 0 && (d.event.status === "CANCELLED" || due.length > 0) && <RefundsPanel eventId={id} due={due} />}
 
